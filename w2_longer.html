@@ -1,0 +1,1581 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAY 18기 · 2주차 · 서명된 거래는 어떻게 txpool까지 갈까요?</title>
+<style>
+/* ===== 시리즈 공통 토큰 ===== */
+:root{
+  --bg:#060f22; --bg-soft:#0b1a35; --panel:rgba(255,255,255,.05); --line:rgba(150,190,255,.16);
+  --ink:#eef5ff; --ink-dim:#9fb4d6; --card:#f7faff; --card-ink:#15294b; --card-dim:#5a6f95;
+  --blue:#4b8cff; --cyan:#53dcff; --green:#4fdf9c; --red:#ff6d88; --amber:#ffd166; --purple:#948fff;
+  --seal:#e2a94f;
+  --mono:ui-monospace,"SF Mono","Cascadia Code","D2Coding",Consolas,monospace;
+  --r-lg:26px; --r-md:16px; --r-sm:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased}
+section{min-height:100vh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;
+  padding:clamp(40px,6vh,70px) clamp(18px,6vw,80px);position:relative;overflow:hidden}
+section::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5}
+section:nth-child(odd)::before{background:radial-gradient(55vw 55vh at 15% 20%,rgba(226,169,79,.11),transparent 60%)}
+section:nth-child(even)::before{background:radial-gradient(55vw 55vh at 85% 75%,rgba(83,220,255,.11),transparent 60%)}
+.wrap{width:min(1200px,100%);position:relative;z-index:1}
+
+.eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:13px;letter-spacing:.12em;color:var(--cyan)}
+.eyebrow .wk{font-family:var(--mono);background:rgba(83,220,255,.12);border:1px solid rgba(83,220,255,.35);
+  border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.05em}
+.eyebrow .min{margin-left:auto;font-family:var(--mono);color:var(--ink-dim);letter-spacing:0;font-size:12px}
+h1{font-size:clamp(38px,6.2vw,76px);line-height:1.05;margin:0 0 20px;letter-spacing:-.035em;font-weight:800}
+h2{font-size:clamp(27px,4.2vw,48px);line-height:1.1;margin:0 0 20px;letter-spacing:-.03em;font-weight:800}
+h1 em,h2 em{font-style:normal;color:var(--cyan)}
+p{font-size:18px;line-height:1.7;color:#dfeaff;margin:.4em 0}
+.lead{font-size:clamp(20px,2.6vw,26px);max-width:900px;color:#eaf2ff}
+.dim{color:var(--ink-dim)}
+.mono{font-family:var(--mono)}
+
+button{border:0;border-radius:12px;background:#2d66c8;color:#fff;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,filter .15s}
+button:hover{filter:brightness(1.12)} button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+.btn-ghost{background:rgba(255,255,255,.1);color:#dcebff;border:1px solid var(--line)}
+.btn-red{background:#b13b52}
+.btn-amber{background:#a97f2e}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(18px,3vw,30px)}
+.caption{margin-top:16px;display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.55;color:#cfe0ff;min-height:44px}
+.caption::before{content:"▸";color:var(--cyan);flex:0 0 auto;translate:0 1px}
+.caption.ok{color:#c9f5df}.caption.ok::before{content:"✓";color:var(--green)}
+.caption.bad{color:#ffd4dd}.caption.bad::before{content:"✕";color:var(--red)}
+.caption.warn{color:#ffedc2}.caption.warn::before{content:"⏸";color:var(--amber)}
+.keynote{font-size:13.5px;color:var(--ink-dim);line-height:1.65;margin:14px 0 0}
+.keynote b{color:#cfe0ff}
+@keyframes shake{0%,100%{margin-left:0}20%{margin-left:-7px}40%{margin-left:5px}60%{margin-left:-4px}80%{margin-left:2px}}
+
+/* ===== 심화 박스 (시간 조절 밸브) ===== */
+details.deep{margin-top:16px;border:1px dashed rgba(148,143,255,.4);border-radius:var(--r-md);background:rgba(148,143,255,.06)}
+details.deep summary{cursor:pointer;padding:13px 16px;font-size:14px;font-weight:800;color:#cfc9ff;list-style:none;display:flex;gap:9px;align-items:center}
+details.deep summary::before{content:"⤵";font-family:var(--mono);transition:.25s}
+details.deep[open] summary::before{rotate:90deg}
+details.deep .body{padding:0 16px 16px;font-size:14.5px;line-height:1.75;color:#d3dcf5}
+details.deep .body b{color:var(--amber)}
+details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 7px}
+
+/* ===== 퀴즈 ===== */
+.quiz{margin-top:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.quiz .q{font-size:15px;color:#dcebff;font-weight:700;margin-bottom:10px;display:flex;gap:9px;align-items:center}
+.quiz .q::before{content:"?";width:22px;height:22px;border-radius:50%;background:var(--amber);color:#4a3400;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:13px;flex:0 0 auto}
+.qopts{display:flex;gap:8px;flex-wrap:wrap}
+.qopt{background:rgba(255,255,255,.09);border:1px solid var(--line);color:#dcebff;font-weight:600;font-size:14px}
+.qopt.sel{border-color:var(--cyan);background:rgba(83,220,255,.16)}
+.qopt.right{border-color:var(--green);background:rgba(79,223,156,.22);color:#d7f7e6}
+.qopt.wrong{border-color:var(--red);background:rgba(255,109,136,.18);color:#ffdbe2;opacity:.85}
+
+/* ===== HERO / 복습 ===== */
+.lastweek{display:inline-flex;align-items:center;gap:12px;margin:4px 0 22px;padding:11px 16px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;color:var(--ink-dim)}
+.lastweek b{font-family:var(--mono);color:#cfe0ff}
+.formula{display:inline-flex;align-items:center;gap:12px;margin:8px 0;padding:16px 22px;border-radius:var(--r-md);
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-family:var(--mono);font-size:clamp(15px,2.2vw,22px);font-weight:700;flex-wrap:wrap}
+.formula .st{color:var(--ink-dim)} .formula .ar{color:var(--cyan)}
+.formula .hot{color:var(--amber);animation:pulse 2.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.agenda{display:grid;grid-template-columns:3fr 17fr 7fr 3fr;gap:6px;margin-top:34px;max-width:760px}
+.agenda>div{border-radius:var(--r-sm);padding:10px 12px;font-size:13px;line-height:1.4;border:1px solid var(--line)}
+.agenda b{display:block;font-family:var(--mono);font-size:15px}
+.ag1{background:rgba(159,180,214,.10)} .ag2{background:rgba(75,140,255,.16)}
+.ag3{background:rgba(148,143,255,.15)} .ag4{background:rgba(79,223,156,.14)}
+.recap3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
+.rc{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:16px;text-align:center}
+.rc .ic{font-size:26px;margin-bottom:6px}
+.rc b{display:block;font-size:15px;margin-bottom:4px}
+.rc p{font-size:13px;color:#4a5f86;margin:0;line-height:1.5}
+
+/* ===== 활동1 · 필드 해부 ===== */
+.fieldbook{display:grid;grid-template-columns:1fr;gap:7px}
+.frow2{background:var(--card);color:var(--card-ink);border-radius:var(--r-sm);overflow:hidden;cursor:pointer;transition:.25s}
+.frow2 .head2{display:flex;align-items:center;gap:12px;padding:12px 15px}
+.frow2 .fk{font-family:var(--mono);font-weight:800;font-size:14px;min-width:130px;color:#15294b}
+.frow2 .fv{font-family:var(--mono);font-size:13px;color:#5a6f95;flex:1}
+.frow2 .arrow{font-family:var(--mono);color:#9db1d4;transition:.25s}
+.frow2.open .arrow{rotate:90deg}
+.frow2 .fwhy{max-height:0;overflow:hidden;transition:max-height .35s;font-size:14px;line-height:1.65;color:#31507f;padding:0 15px;background:#eef4fd}
+.frow2.open .fwhy{max-height:200px;padding:12px 15px}
+.frow2.open{outline:2px solid var(--blue)}
+.frow2 .fwhy b{color:#c02446}
+.fk .tagn{display:inline-block;font-size:10px;background:#e9f0fc;color:#3d5885;border-radius:5px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+.fprogress{font-family:var(--mono);font-size:12px;color:var(--cyan);margin-top:12px}
+.feebox{margin-top:14px;padding:16px 18px;border:1px solid rgba(83,220,255,.3);border-radius:var(--r-md);
+  background:linear-gradient(135deg,rgba(83,220,255,.09),rgba(75,140,255,.08))}
+.feetitle{font-weight:800;color:#e9f5ff;margin-bottom:11px}
+.feerows{display:grid;gap:8px}
+.feerow{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:start;font-size:14px;line-height:1.55}
+.feerow .label{color:var(--cyan);font-weight:700}
+.feerow code{font-family:var(--mono);font-size:13px;color:#f4f8ff;white-space:normal}
+.feedistinction{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;margin-top:13px;padding:12px;
+  border-radius:var(--r-sm);background:rgba(8,19,40,.48);font-size:13px;line-height:1.55}
+.feedistinction .measure{padding:9px 11px;border-radius:8px;background:rgba(255,255,255,.06)}
+.feedistinction .measure b{display:block;color:#fff;margin-bottom:3px}
+.feedistinction .measure span{color:var(--ink-dim)}
+.feedistinction .times{font-family:var(--mono);font-size:20px;color:var(--amber)}
+.feewhy{margin-top:10px;color:#cbd9ef;font-size:13px;line-height:1.65}
+.feeexample{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);color:var(--ink-dim);font-size:13px;line-height:1.65}
+.feeexample b{color:var(--amber)}
+.feeunits{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.feeunits span{padding:5px 9px;border-radius:7px;background:rgba(255,255,255,.07);font-family:var(--mono);font-size:12px;color:#dcecff}
+
+/* ===== 활동3 · 키 파생과 서명 ===== */
+.derive{display:grid;grid-template-columns:minmax(180px,1fr) 170px minmax(180px,1fr) 170px minmax(170px,.9fr);
+  gap:10px;align-items:stretch;margin-bottom:20px}
+.dnode{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:14px 16px;text-align:center;
+  min-width:0;opacity:.38;transition:opacity .45s,outline-color .35s,box-shadow .45s,transform .45s}
+.dnode.on{opacity:1;outline:2px solid var(--cyan);box-shadow:0 0 24px rgba(83,220,255,.2);transform:translateY(-2px)}
+.dnode .t{font-family:var(--mono);font-size:11px;color:#8a9cbd;letter-spacing:.08em}
+.dnode b{display:block;font-size:16px;margin:4px 0}
+.dnode .v{font-family:var(--mono);font-size:11px;line-height:1.5;color:#5a6f95;word-break:break-all;min-height:48px;
+  display:flex;align-items:center;justify-content:center;transition:color .35s,background .35s,transform .35s}
+.dnode .v.wait{color:#9aabc6}
+.dnode .v.reveal{color:#173b68;background:#e7f7ff;border-radius:8px;transform:scale(1.02)}
+.dnode .hint{font-size:11px;line-height:1.35;color:#8a9cbd;margin-top:7px}
+.darr{font-family:var(--mono);text-align:center;color:var(--ink-dim);font-size:11px;line-height:1.45;transition:.4s;
+  background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:var(--r-md);padding:9px;position:relative;overflow:hidden}
+.darr .opname{font-weight:800;color:#cfe0ff;margin-top:4px}
+.darr .aa{font-size:18px;display:block;color:#3a5d94;transition:.35s}
+.darr.on{border-color:rgba(83,220,255,.55);background:rgba(83,220,255,.09)}
+.darr.on .aa{color:var(--cyan)}
+.darr.done{border-color:rgba(79,223,156,.65);box-shadow:0 0 22px rgba(79,223,156,.22)}
+.darr .no{color:var(--red);font-weight:800;opacity:0;transition:.3s;display:block}
+.darr.deny .no{opacity:1}
+.curveviz{height:74px;margin-bottom:2px}
+.curveviz svg{width:100%;height:100%;overflow:visible}
+.curve-axis{stroke:rgba(159,180,214,.35);stroke-width:1}
+.curve-line{fill:none;stroke:var(--purple);stroke-width:2.5;filter:drop-shadow(0 0 4px rgba(148,143,255,.45))}
+.curve-ghost{fill:rgba(83,220,255,.28)}
+.curve-dot{fill:var(--amber);stroke:#fff6cf;stroke-width:2;filter:drop-shadow(0 0 6px rgba(255,209,102,.95))}
+.curve-base{fill:var(--cyan);font-size:9px;font-family:var(--mono)}
+.hashviz{height:74px;display:flex;flex-direction:column;justify-content:center;gap:5px}
+.hashinput{font-family:var(--mono);font-size:9px;color:#aabbd8;background:rgba(255,255,255,.06);border-radius:6px;
+  padding:4px 5px;white-space:nowrap;overflow:hidden;transition:.35s}
+.hashcore{font-size:12px;font-weight:900;color:#d8d4ff;background:rgba(148,143,255,.14);border:1px solid rgba(148,143,255,.35);
+  border-radius:8px;padding:7px 5px;position:relative;overflow:hidden}
+.hashcore::after{content:"";position:absolute;inset:-50% auto -50% -35%;width:28%;background:rgba(255,255,255,.5);
+  transform:rotate(18deg);opacity:0}
+.darr.on .hashcore::after{opacity:1;animation:hashSweep 1.05s ease-in-out infinite}
+.hashout{font-family:var(--mono);font-size:9px;color:var(--green);min-height:13px}
+@keyframes hashSweep{from{left:-35%}to{left:125%}}
+.buildgrid{display:grid;grid-template-columns:minmax(250px,.9fr) 1.1fr;gap:20px;align-items:start}
+.formcard{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:20px;display:flex;flex-direction:column;gap:12px}
+.formcard label{font-size:13px;font-weight:800;color:#3d5885;display:flex;align-items:center;gap:6px}
+.formcard label i{font-style:normal;font-family:var(--mono);font-size:11px;background:#e9f0fc;border-radius:5px;padding:2px 6px}
+.formcard input{border:1px solid #cdd9ee;border-radius:9px;padding:11px 12px;font:inherit;font-family:var(--mono);font-size:15px;color:#15294b;width:100%}
+.formcard input:focus{outline:2px solid var(--blue)}
+.paperwrap{position:relative}
+.paper{background:#fffdf6;color:#2c3550;border-radius:14px;padding:22px 22px 30px;box-shadow:0 20px 50px rgba(0,0,0,.4);
+  font-family:var(--mono);font-size:14.5px;position:relative;border-top:10px solid #e8dfc8;min-height:320px}
+.paper h5{margin:0 0 14px;font-size:13px;letter-spacing:.2em;color:#9a8f6d;font-weight:800}
+.pline{display:flex;justify-content:space-between;gap:12px;padding:8px 2px;border-bottom:1px dashed #e3dcc6}
+.pline .k{color:#8a7f5c;font-size:13px}
+.pline .v{font-weight:700;transition:.3s}
+.pline .v.empty{color:#c9c0a4;font-weight:400}
+.pline .v.tampered{color:#c02446;background:#ffe3e9;border-radius:6px;padding:0 7px}
+.seal{position:absolute;right:22px;bottom:20px;width:82px;height:82px;border-radius:50%;
+  border:3px double var(--seal);color:var(--seal);display:grid;place-items:center;text-align:center;
+  font-family:var(--mono);font-weight:800;font-size:12px;line-height:1.25;transform:rotate(-10deg) scale(0);opacity:0;
+  transition:transform .45s cubic-bezier(.2,1.5,.4,1),opacity .3s,border-color .3s,color .3s}
+.seal.on{transform:rotate(-10deg) scale(1);opacity:1}
+.seal.broken{border-color:var(--red);color:var(--red);border-style:dashed;animation:shake .5s}
+.seal.broken::after{content:"✕";position:absolute;inset:0;display:grid;place-items:center;font-size:44px;opacity:.55}
+.verify{margin-top:18px;border-top:1px dashed var(--line);padding-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.vflow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vchip{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#dcebff;border-radius:99px;padding:9px 14px;transition:.35s}
+.vchip.good{border-color:rgba(79,223,156,.6);background:rgba(79,223,156,.14);color:#d7f7e6}
+.vchip.badc{border-color:rgba(255,109,136,.6);background:rgba(255,109,136,.14);color:#ffdbe2}
+.varr{color:var(--cyan);font-family:var(--mono)}
+
+/* ===== 활동3 · 여정 + 전파 ===== */
+.journey{position:relative;padding-top:74px}
+.jtrack{position:absolute;left:42px;right:42px;top:26px;height:5px;border-radius:99px;
+  background:linear-gradient(90deg,rgba(75,140,255,.6),rgba(83,220,255,.6))}
+.jtrack::after{content:"";position:absolute;right:-2px;top:50%;translate:0 -50%;
+  border-left:14px solid rgba(83,220,255,.85);border-top:7px solid transparent;border-bottom:7px solid transparent}
+.jchip{position:absolute;top:0;left:0;width:84px;padding:9px 8px;border-radius:12px;background:#fffdf6;color:#2c3550;
+  font-family:var(--mono);font-weight:800;font-size:12.5px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  transition:left 1s cubic-bezier(.4,0,.2,1),background .3s,color .3s,transform .5s,opacity .5s;z-index:2}
+.jchip .sl{font-size:10px;color:var(--seal)}
+.jchip.bad{background:var(--red);color:#fff}
+.jchip.drop{transform:translateY(56px) rotate(12deg);opacity:.25}
+.stations{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stn2{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 12px;text-align:center;transition:.35s}
+.stn2 .ico{font-size:30px;line-height:1;margin-bottom:8px}
+.stn2 b{display:block;font-family:var(--mono);font-size:14px;margin-bottom:4px}
+.stn2 .role{font-size:13px;color:var(--ink-dim);line-height:1.45}
+.stn2.on{border-color:rgba(83,220,255,.55);background:rgba(83,220,255,.10)}
+.stn2.pass{border-color:rgba(79,223,156,.55);background:rgba(79,223,156,.09)}
+.stn2.deny{border-color:rgba(255,109,136,.6);background:rgba(255,109,136,.1)}
+.gossip{margin-top:22px;border-top:1px dashed var(--line);padding-top:18px}
+.gossip .glbl{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--ink-dim);margin-bottom:12px}
+.gnet{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.gnode{width:52px;height:52px;border-radius:50%;background:#25436e;display:grid;place-items:center;font-family:var(--mono);
+  font-size:11px;color:#bcd6f5;transition:.4s;position:relative}
+.gnode.got{background:var(--green);color:#04321c;box-shadow:0 0 16px rgba(79,223,156,.6)}
+.gnode.me{outline:2px solid var(--cyan)}
+.gnote{font-size:13px;color:var(--ink-dim);flex:1 1 200px;line-height:1.6}
+
+/* ===== 활동4 · 관문 ===== */
+.togglegrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.tg{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:13px}
+.tg .tt{font-size:13.5px;font-weight:800;color:#3d5885;margin-bottom:9px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.tg .tt i{font-style:normal;font-family:var(--mono);font-size:11px;background:#e9f0fc;border-radius:5px;padding:2px 6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{background:#eef3fc;color:#31507f;border:1px solid #d7e2f5;font-size:12.5px;padding:8px 10px;border-radius:9px;flex:1 1 auto}
+.seg button.sel{background:#15294b;color:#fff;border-color:#15294b}
+.gates{position:relative;padding-top:70px}
+.gtrack{position:absolute;left:30px;right:30px;top:24px;height:5px;border-radius:99px;background:linear-gradient(90deg,rgba(75,140,255,.5),rgba(83,220,255,.5))}
+.gchip{position:absolute;top:0;left:0;width:70px;padding:9px 8px;border-radius:12px;background:#fffdf6;color:#2c3550;
+  font-family:var(--mono);font-weight:800;font-size:12.5px;text-align:center;box-shadow:0 12px 30px rgba(0,0,0,.45);
+  transition:left .9s cubic-bezier(.4,0,.2,1),background .3s,color .3s,transform .5s,opacity .5s;z-index:2}
+.gchip.bad{background:var(--red);color:#fff;animation:shake .5s}
+.gchip.hold{background:var(--amber);color:#4a3400}
+.gaterow{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1.15fr;gap:10px}
+.gate{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 10px;text-align:center;transition:.35s}
+.gate b{display:block;font-size:14px;margin-bottom:4px}
+.gate .why{font-size:12px;color:var(--ink-dim);line-height:1.45}
+.gate.on{border-color:rgba(83,220,255,.55);background:rgba(83,220,255,.1)}
+.gate.pass{border-color:rgba(79,223,156,.55);background:rgba(79,223,156,.09)}
+.gate.deny{border-color:rgba(255,109,136,.6);background:rgba(255,109,136,.1)}
+.poolbox{border-style:dashed;border-color:rgba(255,209,102,.4)}
+.poolbox.in{border-color:rgba(79,223,156,.6);background:rgba(79,223,156,.09)}
+.poolbox.hold{border-color:rgba(255,209,102,.7);background:rgba(255,209,102,.08)}
+.errline{margin-top:14px;font-family:var(--mono);font-size:13px;color:#ffb9c8;min-height:20px;transition:.3s}
+.errline b{color:#ffdbe2;background:rgba(255,109,136,.15);border:1px solid rgba(255,109,136,.4);border-radius:8px;padding:4px 10px;font-weight:700}
+
+/* ===== 활동5 · txpool ===== */
+.nonceboard{display:grid;grid-template-columns:190px 1fr;gap:12px;align-items:stretch;margin-bottom:16px}
+.noncehero{background:linear-gradient(145deg,#173b68,#0f2850);border:1px solid rgba(83,220,255,.45);border-radius:var(--r-md);
+  padding:13px 16px;color:#eaf2ff;display:flex;align-items:center;gap:14px}
+.noncehero .nl{font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:#9fb4d6;line-height:1.45}
+.noncehero strong{font-family:var(--mono);font-size:40px;line-height:1;color:var(--cyan);text-shadow:0 0 14px rgba(83,220,255,.45)}
+.noncehero small{display:block;font-size:11px;color:#c9d8ef;line-height:1.4;margin-top:3px}
+.nonceranges{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.noncerange{border:1px solid var(--line);border-radius:var(--r-md);padding:11px 12px;background:rgba(255,255,255,.045)}
+.noncerange b{display:block;font-family:var(--mono);font-size:13px;margin-bottom:3px}
+.noncerange span{font-size:11.5px;line-height:1.4;color:var(--ink-dim)}
+.noncerange.used b{color:#9fb4d6}.noncerange.next{border-color:rgba(79,223,156,.55);background:rgba(79,223,156,.08)}
+.noncerange.next b{color:var(--green)}.noncerange.future b{color:var(--amber)}
+.pooltop{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.shelf{min-height:150px;border:1px dashed rgba(150,190,255,.3);border-radius:var(--r-md);padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-content:flex-start}
+.shelf .empty{color:var(--ink-dim);font-size:14px}
+.pcard{width:130px;border-radius:12px;padding:11px 10px;font-family:var(--mono);font-size:12.5px;font-weight:800;text-align:center;
+  background:#fffdf6;color:#2c3550;box-shadow:0 10px 26px rgba(0,0,0,.35);transition:.4s;position:relative}
+.pcard small{display:block;font-weight:600;color:#8a7f5c;margin-top:3px}
+.pcard.ready{outline:2px solid var(--green)}
+.pcard.queued{outline:2px solid var(--amber);opacity:.85}
+.pcard.rejected{outline:2px solid var(--red);opacity:.45;text-decoration:line-through}
+.pcard.replaced{animation:flip .5s}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+.pcard .badge{position:absolute;top:-11px;right:-9px;min-width:24px;height:24px;border-radius:99px;background:var(--green);color:#04321c;
+  display:grid;place-items:center;font-size:13px;font-weight:800;opacity:0;transform:scale(.4);transition:.35s;padding:0 5px}
+.pcard .badge.show{opacity:1;transform:scale(1)}
+.pcard .lab{position:absolute;top:-11px;left:-7px;font-size:9.5px;border-radius:99px;padding:3px 7px;font-weight:800}
+.lab-p{background:#def7ea;color:#116340}.lab-q{background:#fdeed3;color:#8a5a12}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:13.5px;color:var(--ink-dim)}
+.legend span::before{content:"■ ";font-size:12px}
+.lg-g::before{color:var(--green)} .lg-y::before{color:var(--amber)} .lg-r::before{color:var(--red)}
+.cancellesson{margin-top:14px;border:1px solid rgba(255,209,102,.55);border-radius:var(--r-md);background:rgba(255,209,102,.08);
+  padding:13px 15px;color:#ffedc2;opacity:0;transform:translateY(5px);transition:opacity .3s,transform .3s}
+.cancellesson.show{opacity:1;transform:translateY(0)}
+.cancellesson[hidden]{display:none}
+.cancellesson b{display:block;font-size:14px;margin-bottom:5px;color:var(--amber)}
+.cancellesson p{font-size:13.5px;line-height:1.55;color:#e8ddc2;margin:0}
+
+/* ===== 활동6 · 수수료 ===== */
+.feegrid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:stretch}
+.feectl{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:18px;position:relative}
+.feectl::after{content:"→";position:absolute;right:-24px;top:50%;translate:0 -50%;z-index:3;color:var(--cyan);
+  font-family:var(--mono);font-size:24px;font-weight:900;text-shadow:0 0 12px rgba(83,220,255,.65)}
+.feectl label{font-size:13.5px;font-weight:800;color:#3d5885;display:block;margin-bottom:8px}
+.feectl input[type=range]{width:100%}
+.trafficviz{background:#0c1931;border:1px solid rgba(75,140,255,.26);border-radius:13px;padding:12px;margin-bottom:14px;color:#dceaff;
+  transition:border-color .3s,box-shadow .3s}
+.trafficviz[data-level="busy"]{border-color:rgba(255,209,102,.55);box-shadow:inset 0 0 24px rgba(255,209,102,.06)}
+.trafficviz[data-level="jam"]{border-color:rgba(255,109,136,.62);box-shadow:inset 0 0 28px rgba(255,109,136,.08)}
+.traffichead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.traffichead span{font-size:11px;font-family:var(--mono);letter-spacing:.07em;color:#9fb4d6}
+.traffichead b{font-size:12px;color:var(--green)}
+.trafficviz[data-level="busy"] .traffichead b{color:var(--amber)}
+.trafficviz[data-level="jam"] .traffichead b{color:var(--red)}
+.netroad{height:132px;position:relative;overflow:hidden;border-radius:10px;background:
+  linear-gradient(180deg,transparent 31%,rgba(159,180,214,.13) 32%,rgba(159,180,214,.13) 34%,transparent 35%,transparent 65%,rgba(159,180,214,.13) 66%,rgba(159,180,214,.13) 68%,transparent 69%),
+  linear-gradient(90deg,#101f3a,#152a4e)}
+.netsource,.netnode{position:absolute;top:50%;translate:0 -50%;z-index:4;width:44px;height:54px;border-radius:10px;
+  display:grid;place-items:center;text-align:center;font-size:9px;font-family:var(--mono);line-height:1.25}
+.netsource{left:6px;background:#223e68;border:1px solid rgba(83,220,255,.38)}
+.netnode{right:6px;background:#193b31;border:1px solid rgba(79,223,156,.5)}
+.netsource i,.netnode i{font-style:normal;font-size:19px;line-height:1}
+.netgate{position:absolute;right:57px;top:29px;bottom:7px;width:3px;border-radius:99px;background:rgba(79,223,156,.72);
+  box-shadow:0 0 9px rgba(79,223,156,.55);z-index:3}
+.trafficviz[data-level="busy"] .netgate{background:var(--amber);box-shadow:0 0 9px rgba(255,209,102,.6)}
+.trafficviz[data-level="jam"] .netgate{background:var(--red);box-shadow:0 0 9px rgba(255,109,136,.65)}
+.trafficviz.fee-blocked .netgate{background:var(--red);box-shadow:0 0 11px rgba(255,109,136,.8)}
+.trafficviz.fee-blocked .gateprice{border-color:rgba(255,109,136,.6)}
+.trafficviz.fee-blocked .gateprice b{color:var(--red)}
+.netpacket{position:absolute;left:52px;width:26px;height:13px;border-radius:4px;background:var(--cyan);color:#06243a;
+  display:grid;place-items:center;font-family:var(--mono);font-size:7px;font-weight:900;box-shadow:0 0 8px rgba(83,220,255,.5);
+  animation-name:packetDrive;animation-timing-function:linear;animation-iteration-count:infinite;z-index:2}
+.netpacket:nth-child(3n+2){background:var(--purple);color:#16133e;box-shadow:0 0 8px rgba(148,143,255,.55)}
+.netpacket:nth-child(3n){background:var(--amber);color:#4a3400;box-shadow:0 0 8px rgba(255,209,102,.45)}
+@keyframes packetDrive{
+  0%{left:52px;opacity:0}
+  8%{opacity:1}
+  73%{left:calc(100% - 104px);opacity:1}
+  87%{left:calc(100% - 104px);opacity:1}
+  100%{left:calc(100% - 59px);opacity:0}
+}
+.netqueue{position:absolute;right:64px;top:34px;bottom:8px;width:32px;display:flex;flex-direction:column-reverse;gap:3px;
+  justify-content:center;z-index:3;pointer-events:none}
+.queuebit{height:10px;border-radius:3px;background:var(--red);color:#fff;font-family:var(--mono);font-size:6px;display:grid;place-items:center;
+  opacity:0;transform:translateX(-8px);transition:opacity .25s,transform .25s}
+.queuebit.on{opacity:.92;transform:translateX(0)}
+.gateprice{position:absolute;right:4px;top:5px;z-index:5;display:flex;align-items:center;gap:5px;font-family:var(--mono);
+  font-size:8px;background:rgba(6,15,34,.9);border:1px solid rgba(159,180,214,.28);border-radius:7px;padding:4px 6px;color:#aabbd8}
+.gateprice b{color:var(--amber);font-size:9px}
+.mytx{position:absolute;left:52px;top:106px;width:42px;height:17px;border-radius:5px;background:#f7faff;color:#173b68;
+  display:grid;place-items:center;font-family:var(--mono);font-size:8px;font-weight:900;border:2px solid var(--cyan);
+  box-shadow:0 0 12px rgba(83,220,255,.85);z-index:6;transition:left .9s cubic-bezier(.35,.05,.2,1),background .25s,color .25s,transform .3s,opacity .3s}
+.mytx.pass{left:calc(100% - 45px);background:var(--green);color:#04321c;box-shadow:0 0 16px rgba(79,223,156,.9)}
+.mytx.hold{left:calc(100% - 111px);background:var(--amber);color:#4a3400;border-color:var(--red);animation:myTxHold .38s ease-in-out 2}
+@keyframes myTxHold{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}
+.trafficmeta{margin-top:7px;font-size:10.5px;color:#9fb4d6;line-height:1.4;text-align:center}
+.feebars{margin-top:16px;display:flex;flex-direction:column;gap:12px}
+.fbar{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12.5px}
+.fbar .n{min-width:88px;color:#5a6f95}
+.fbwrap{flex:1;height:15px;background:#e6edf9;border-radius:99px;overflow:hidden}
+.fb{height:100%;border-radius:99px;transition:width .3s}
+.fb-base{background:linear-gradient(90deg,#948fff,#6a63e8)}
+.fb-tip{background:linear-gradient(90deg,#ffd166,#ff9d5c)}
+.fb-max{background:linear-gradient(90deg,#53dcff,#4b8cff)}
+.fbar .val{min-width:70px;text-align:right;font-weight:800;color:#31507f}
+.feeverdict{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
+  padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center}
+.feeverdict .t{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#c9d6f5}
+.fverdict{font-size:19px;font-weight:800;min-height:28px}
+.fverdict.in{color:var(--green)} .fverdict.out{color:var(--amber)}
+.mytxresult{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:11px;
+  padding:8px 10px;transition:border-color .35s,background .35s,box-shadow .35s}
+.mytxresult .tag{font-family:var(--mono);font-size:9px;font-weight:900;border:1px solid var(--cyan);color:var(--cyan);
+  border-radius:6px;padding:4px 6px;white-space:nowrap}
+.mytxresult .cmp{font-family:var(--mono);font-size:11px;color:#c9d6f5}
+.mytxresult.pass{border-color:rgba(79,223,156,.65);background:rgba(79,223,156,.1);box-shadow:0 0 18px rgba(79,223,156,.15)}
+.mytxresult.pass .tag{border-color:var(--green);color:var(--green)}
+.mytxresult.hold{border-color:rgba(255,209,102,.65);background:rgba(255,209,102,.08)}
+.mytxresult.hold .tag{border-color:var(--amber);color:var(--amber)}
+.burnnote{font-size:12.5px;color:#9fb4d6;line-height:1.6}
+
+/* ===== 정리 종합 지도 ===== */
+.bigmap{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;margin-bottom:20px}
+.bm{flex:1 1 110px;background:var(--card);color:var(--card-ink);border-radius:var(--r-sm);padding:11px 9px;text-align:center;position:relative}
+.bm b{display:block;font-family:var(--mono);font-size:12.5px;margin-bottom:3px}
+.bm span{font-size:11px;color:#5a6f95;line-height:1.4;display:block}
+.bm::after{content:"→";position:absolute;right:-10px;top:50%;translate:0 -50%;color:var(--cyan);font-family:var(--mono);z-index:2}
+.bm:last-child::after{content:""}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.key{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:20px 18px;text-align:center}
+.key .ic{font-size:32px;margin-bottom:8px}
+.key b{display:block;font-size:17px;margin-bottom:6px}
+.key .en{font-family:var(--mono);font-size:12px;color:#8a9cbd;letter-spacing:.1em;margin-bottom:8px}
+.key p{font-size:14px;color:#4a5f86;margin:0;line-height:1.55}
+.oneline{margin-top:22px;text-align:center;font-size:clamp(17px,2.2vw,22px);color:#eaf2ff;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}
+.oneline b{color:var(--amber)}
+
+/* ===== 순서 게임 ===== */
+.ordergame{margin-top:6px}
+.slots{display:grid;grid-template-columns:repeat(7,1fr);gap:7px;margin-bottom:16px}
+.oslot{min-height:76px;border:1px dashed rgba(150,190,255,.35);border-radius:var(--r-sm);display:grid;place-items:center;
+  font-family:var(--mono);color:var(--ink-dim);font-size:12px;padding:6px;text-align:center;transition:.3s}
+.oslot.filled{border-style:solid;border-color:rgba(79,223,156,.55);background:rgba(79,223,156,.1);color:#d7f7e6;font-weight:700}
+.opool{display:flex;gap:8px;flex-wrap:wrap}
+.ochip{background:var(--card);color:#31507f;border:0;border-radius:999px;padding:11px 16px;font-size:13.5px;font-weight:700}
+.ochip.gone{opacity:0;pointer-events:none;transform:scale(.5)}
+.ochip.no{animation:shake .45s;background:#ffe3e9;color:#8c2340}
+.oscore{font-family:var(--mono);color:var(--cyan);font-size:13px}
+
+/* ===== 세 교시 레일 ===== */
+.rail3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;position:relative;margin-top:6px}
+.rail3::before{content:"";position:absolute;left:8%;right:8%;top:34px;height:3px;background:linear-gradient(90deg,#3a5d94,var(--cyan),#3a5d94);border-radius:99px}
+.stn{position:relative;padding:64px 14px 0;text-align:center}
+.stn::before{content:"";position:absolute;top:24px;left:50%;translate:-50% 0;width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid #3a5d94}
+.stn.now::before{border-color:var(--cyan);box-shadow:0 0 18px rgba(83,220,255,.8)}
+.stn .t{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--ink-dim)}
+.stn h4{margin:6px 0 6px;font-size:clamp(17px,2vw,21px);letter-spacing:-.01em}
+.stn.now h4{color:var(--cyan)}
+.stn p{font-size:14.5px;color:var(--ink-dim);margin:0;line-height:1.55}
+
+/* ===== 산출물 ===== */
+.outgrid{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
+.flowform{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.fcell{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:14px;display:flex;flex-direction:column;gap:8px}
+.fcell label{font-size:13px;font-weight:800;color:#3d5885;display:flex;align-items:center;gap:6px}
+.fcell label i{font-style:normal;font-family:var(--mono);font-size:11px;background:#e9f0fc;border-radius:5px;padding:2px 6px}
+.fcell textarea{border:1px solid #cdd9ee;border-radius:9px;padding:10px;font:inherit;font-size:14.5px;min-height:84px;resize:vertical;color:#15294b}
+.fcell textarea:focus{outline:2px solid var(--blue)}
+.farrow{align-self:center;font-size:24px;color:var(--cyan);font-family:var(--mono)}
+.fwide{grid-column:1/-1}
+
+/* ===== 고정 UI ===== */
+.progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));z-index:99}
+.nav{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.nav button{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:#173b68;padding:0;font-size:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:#fff;color:#10213e;
+  padding:12px 20px;border-radius:11px;opacity:0;transition:.25s;z-index:120;font-weight:700;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:920px){
+  .feectl::after{display:none}
+  .feerow{grid-template-columns:1fr;gap:2px}
+  .feedistinction{grid-template-columns:1fr}
+  .feedistinction .times{text-align:center}
+  .nonceboard{grid-template-columns:1fr}
+  .derive{grid-template-columns:1fr}
+  .darr{width:min(340px,100%);justify-self:center}
+  .dnode{width:100%}
+  .buildgrid,.outgrid,.feegrid{grid-template-columns:1fr}
+  .togglegrid{grid-template-columns:repeat(2,1fr)}
+  .stations{grid-template-columns:repeat(2,1fr)}
+  .gaterow{grid-template-columns:repeat(2,1fr)}
+  .journey,.gates{padding-top:64px}
+  .keys,.recap3{grid-template-columns:1fr}
+  .slots{grid-template-columns:repeat(2,1fr)}
+  .rail3{grid-template-columns:1fr;gap:18px}
+  .rail3::before{left:24px;right:auto;top:0;bottom:0;width:3px;height:auto;background:linear-gradient(180deg,#3a5d94,var(--cyan),#3a5d94)}
+  .stn{text-align:left;padding:0 0 0 56px}
+  .stn::before{top:2px;left:14px;translate:0 0}
+  .flowform{grid-template-columns:1fr}
+  .farrow{rotate:90deg;justify-self:center}
+  .agenda{grid-template-columns:1fr 1fr}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
+  .netpacket{left:var(--static-left)!important;opacity:1!important}
+  html{scroll-behavior:auto}
+}
+</style>
+<style>
+.homelogo{position:fixed;top:12px;left:16px;z-index:100;opacity:.8;transition:opacity .2s;line-height:0}
+.homelogo:hover{opacity:1}
+.homelogo img{height:45px;display:block}
+@media (max-width:920px){.homelogo img{height:45px}}
+</style>
+</head>
+<body>
+<a class="homelogo" href="index.html" aria-label="허브로 돌아가기"><img src="assets/bay-logo-transparent.png" alt="BAY · Blockchain at Yonsei"></a>
+<div class="progress" id="progress"></div>
+<div class="toast" id="toast"></div>
+
+<div id="smooth-wrapper">
+<main id="smooth-content">
+<!-- 1 · 표지 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">W2</span> BAY 18기 온보딩 · 2교시 <span class="min">30 MIN</span></div>
+    <div class="lastweek">지난주에 배운 내용 <b>S₀ + TX → S₁</b> · 트랜잭션은 상태를 바꾸는 요청입니다</div>
+    <h1>그 요청은 어떻게<br><em>txpool까지 갈까요?</em></h1>
+    <p class="lead">이번 주에는 트랜잭션이 만들어진 뒤 블록 대기실에 들어가기까지의 과정을 살펴보겠습니다. 먼저 전체 경로를 확인하고, 지갑과 노드와 txpool에서 일어나는 일을 차례로 알아보겠습니다.</p>
+    <div class="formula">
+      <span class="st">필드</span><span class="ar">→</span><span class="hot">서명</span><span class="ar">→</span>
+      <span class="st">RPC</span><span class="ar">→</span><span class="hot">검증</span><span class="ar">→</span><span class="st">txpool</span><span class="ar">→</span><span class="st">?</span>
+    </div>
+    <div class="agenda">
+      <div class="ag1"><b>3'</b>지난주 내용을 복습합니다</div>
+      <div class="ag2"><b>17'</b>거래가 txpool에 들어가는 과정을 살펴봅니다</div>
+      <div class="ag3"><b>7'</b>1교시와 3교시의 내용을 연결합니다</div>
+      <div class="ag4"><b>3'</b>오늘 배운 내용을 정리합니다</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · 복습 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">복습</span> 지난주 내용을 3분 동안 돌아봅니다 <span class="min">~3'</span></div>
+    <h2>1주차 내용을 <em>세 문장으로 정리해 보겠습니다</em></h2>
+    <div class="stage">
+      <div class="recap3">
+        <div class="rc"><div class="ic">⚙️</div><b>상태 머신</b><p>블록체인은 트랜잭션으로 상태를 바꾸는 기계입니다. S₀ + TX → S₁으로 나타낼 수 있습니다.</p></div>
+        <div class="rc"><div class="ic">🔀</div><b>순서</b><p>같은 규칙을 적용해도 실행 순서가 다르면 상태가 달라집니다.</p></div>
+        <div class="rc"><div class="ic">🤝</div><b>합의</b><p>노드들은 실행 순서와 상태를 하나로 맞춰야 합니다.</p></div>
+      </div>
+      <div class="quiz" id="qzr1">
+        <div class="q">트랜잭션이 잔액 부족 등으로 실패하면 상태는 어떻게 될까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qzr1',0)">일부만 바뀝니다</button>
+          <button class="qopt" onclick="qpick('qzr1',1)">바뀌지 않습니다</button>
+          <button class="qopt" onclick="qpick('qzr1',2)">잔액이 0이 됩니다</button>
+        </div>
+      </div>
+      <div class="quiz" id="qzr2">
+        <div class="q">노드들이 같은 상태를 가지려면 무엇이 같아야 할까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qzr2',0)">같은 하드웨어</button>
+          <button class="qopt" onclick="qpick('qzr2',1)">같은 규칙 + 같은 순서</button>
+          <button class="qopt" onclick="qpick('qzr2',2)">같은 인터넷 회선</button>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn-ghost" onclick="revealReview()">정답을 확인해 보세요</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · 활동1: 전체 여정과 전파 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 1</span> 먼저 전체 여정을 살펴봅니다 <span class="min">~2'</span></div>
+    <h2>거래가 <em>네 정거장을 지나갑니다</em></h2>
+    <div class="stage">
+      <div class="journey">
+        <div class="jtrack"></div>
+        <div class="jchip" id="jchip">TX<span class="sl" id="jseal">unsigned</span></div>
+        <div class="stations">
+          <div class="stn2" id="js0"><div class="ico">👛</div><b>Wallet</b><div class="role">거래 정보를 작성하고 서명합니다</div></div>
+          <div class="stn2" id="js1"><div class="ico">📮</div><b>RPC</b><div class="role">eth_sendRawTransaction</div></div>
+          <div class="stn2" id="js2"><div class="ico">🛃</div><b>Node 검증</b><div class="role">형식과 서명과 nonce와 잔액을 검사합니다</div></div>
+          <div class="stn2" id="js3"><div class="ico">🧺</div><b>txpool</b><div class="role">블록에 포함될 때까지 기다립니다</div></div>
+        </div>
+      </div>
+      <div class="gossip">
+        <div class="glbl">GOSSIP · 검증을 통과한 거래는 이웃 노드에도 전해집니다</div>
+        <div class="gnet">
+          <div class="gnode me" id="gn0">내 노드</div>
+          <div class="gnode" id="gn1">N2</div>
+          <div class="gnode" id="gn2">N3</div>
+          <div class="gnode" id="gn3">N4</div>
+          <div class="gnode" id="gn4">N5</div>
+          <div class="gnode" id="gn5">N6</div>
+          <div class="gnote" id="gNote">정상 여정을 재생하면 전파까지 이어집니다.</div>
+        </div>
+      </div>
+      <div class="caption" id="jCap">위조된 서명은 어느 정거장에서 멈출지 먼저 예상해 보세요.</div>
+      <div class="btnrow">
+        <button onclick="playJourney(true)">정상 거래를 보내 보세요</button>
+        <button class="btn-red" onclick="playJourney(false)">위조 거래를 보내 보세요</button>
+        <button class="btn-ghost" onclick="resetJourney()">처음부터 다시 보세요</button>
+      </div>
+      <p class="keynote">RPC는 지갑이 노드에 요청을 보낼 때 사용하는 표준 방식입니다. 대부분의 지갑은 직접 노드를 운영하지 않고 인프라 회사의 RPC 노드에 거래를 보냅니다. 검증을 통과한 거래는 이웃 노드로 계속 전파되며, 블록에 포함되기 전부터 여러 노드의 txpool에 보관됩니다.</p>
+      <details class="deep"><summary>시간이 남으면 MEV도 살펴보세요</summary>
+        <div class="body">공개 txpool에서는 다른 사람이 기다리는 거래를 보고 그보다 먼저 실행될 거래를 만들 수 있습니다. 큰 매수 주문 앞에서 먼저 사고 바로 뒤에서 파는 샌드위치가 대표적입니다. 이렇게 거래 순서를 이용해 얻는 이익을 MEV라고 합니다. 5주차에 블록 안의 거래 순서를 다룰 때 다시 살펴보겠습니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · 활동2: 거래 정보 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 2</span> 지갑에서 일어나는 일을 살펴봅니다 <span class="min">~3'</span></div>
+    <h2>거래에 필요한 <em>핵심 정보 여덟 가지를 살펴보겠습니다</em></h2>
+    <div class="stage">
+      <p class="dim" style="margin-top:0">각 칸을 열어 보고 그 정보가 필요한 이유를 확인해 보세요.</p>
+      <div class="fieldbook" id="fieldbook"></div>
+      <div class="fprogress" id="fprog">열어본 칸 0 / 8</div>
+      <div class="feebox">
+        <div class="feetitle">수수료는 다음 순서로 계산합니다</div>
+        <div class="feerows">
+          <div class="feerow"><span class="label">실제 gas 단가</span><code>min(maxFeePerGas, baseFee + maxPriorityFeePerGas)</code></div>
+          <div class="feerow"><span class="label">실제 수수료</span><code>gasUsed × 실제 gas 단가</code></div>
+          <div class="feerow"><span class="label">최대 지불 가능액</span><code>gasLimit × maxFeePerGas</code></div>
+        </div>
+        <div class="feedistinction">
+          <div class="measure"><b>gas는 작업량입니다</b><span>노드가 수행한 계산과 저장 작업의 양을 셉니다.</span></div>
+          <div class="times">×</div>
+          <div class="measure"><b>wei는 돈입니다</b><span>gas 한 단위에 얼마를 낼지 표시합니다.</span></div>
+        </div>
+        <div class="feewhy">
+          두 단위를 나누면 같은 작업은 언제나 비슷한 gas를 사용하면서도, 네트워크가 붐빌 때는 gas당 가격만 달라질 수 있습니다.
+          주유량과 리터당 가격을 따로 표시하는 것과 같습니다. 따라서 <code>gasUsed × wei per gas</code>를 계산한 결과가 실제로 지불하는 wei가 됩니다.
+        </div>
+        <div class="feeexample">
+          baseFee가 40 gwei, tip 상한이 2 gwei, maxFeePerGas가 60 gwei라면 실제 gas 단가는 <b>42 gwei</b>입니다.
+          단순 전송이 21,000 gas를 모두 사용하면 실제 수수료는 <b>882,000 gwei, 즉 0.000882 ETH</b>입니다.
+          gasLimit은 사용할 수 있는 gas의 상한이며, 남은 gas의 수수료까지 내는 것은 아닙니다.
+        </div>
+        <div class="feeunits">
+          <span>1 gwei = 10⁹ wei</span>
+          <span>1 ETH = 10⁹ gwei</span>
+          <span>1 ETH = 10¹⁸ wei</span>
+        </div>
+      </div>
+      <div class="caption" id="fbCap">사용자가 직접 입력하는 값은 보통 받는 주소와 수량 정도입니다. 나머지 값은 지갑이 노드에 물어보고 채웁니다.</div>
+      <details class="deep"><summary>시간이 남으면 지갑이 nonce와 수수료를 구하는 방법도 살펴보세요</summary>
+        <div class="body">지갑은 전송 직전에 노드에 필요한 값을 물어봅니다. <code>eth_getTransactionCount</code>로 다음 nonce를 확인하고, 최근 블록 정보로 적정 수수료를 계산하며, <code>eth_estimateGas</code>로 필요한 gasLimit을 추정합니다. 여러 탭에서 동시에 거래를 보내면 같은 nonce를 받아 충돌할 수 있습니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · 활동3: 서명 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 3</span> 거래에 서명해 봅니다 <span class="min">~4'</span></div>
+    <h2>서명으로 <em>보낸 사람과 거래 내용을 확인합니다</em></h2>
+    <div class="stage">
+      <div class="derive">
+        <div class="dnode" id="dn0">
+          <div class="t">PRIVATE KEY · k</div>
+          <b>개인키</b>
+          <div class="v" id="privValue">0x0000000000000000000000000000000000000000000000000000000000000001</div>
+          <div class="hint">공개된 학습용 값입니다. 실제 지갑에는 사용하면 안 됩니다.</div>
+        </div>
+        <div class="darr" id="da0">
+          <div class="curveviz">
+            <svg viewBox="0 0 160 74" role="img" aria-label="타원곡선 위에서 점이 이동하는 개념도">
+              <line class="curve-axis" x1="12" y1="62" x2="150" y2="62"></line>
+              <line class="curve-axis" x1="18" y1="8" x2="18" y2="67"></line>
+              <path class="curve-line" id="ecMotionPath" d="M18 58 C34 20 52 70 76 43 S112 16 145 46"></path>
+              <circle class="curve-ghost" cx="18" cy="58" r="3"></circle>
+              <circle class="curve-ghost" cx="76" cy="43" r="3"></circle>
+              <circle class="curve-dot" id="curveDot" cx="0" cy="0" r="5">
+                <animateMotion id="curveMotion" dur="1.6s" begin="indefinite" fill="freeze">
+                  <mpath href="#ecMotionPath"></mpath>
+                </animateMotion>
+              </circle>
+              <text class="curve-base" x="22" y="14">G</text>
+              <text class="curve-base" x="123" y="69">개념도</text>
+            </svg>
+          </div>
+          <div class="opname">k × G</div>
+          <span class="aa">⟶</span>
+          <span>secp256k1 곱셈</span>
+          <span class="no">거꾸로 계산할 수 없습니다</span>
+        </div>
+        <div class="dnode" id="dn1">
+          <div class="t">PUBLIC KEY · x || y</div>
+          <b>공개키</b>
+          <div class="v wait" id="pubValue">계산 전입니다</div>
+          <div class="hint">곡선 위 점의 x, y 좌표입니다</div>
+        </div>
+        <div class="darr" id="da1">
+          <div class="hashviz">
+            <div class="hashinput" id="hashInput">공개키 입력을 기다립니다</div>
+            <div class="hashcore">Keccak-256</div>
+            <div class="hashout" id="hashOutput">해시값을 계산합니다</div>
+          </div>
+          <div class="opname">뒤 20바이트 선택</div>
+          <span class="aa">⟶</span>
+          <span class="no">거꾸로 계산할 수 없습니다</span>
+        </div>
+        <div class="dnode" id="dn2">
+          <div class="t">ADDRESS</div>
+          <b>주소</b>
+          <div class="v wait" id="addrValue">계산 전입니다</div>
+          <div class="hint">해시값의 마지막 20바이트입니다</div>
+        </div>
+      </div>
+      <div class="btnrow" style="margin-top:0;margin-bottom:20px">
+        <button id="deriveBtn" onclick="playDerive()">예시값이 변하는 과정을 확인해 보세요</button>
+        <button class="btn-red" onclick="tryReverse()">주소에서 개인키를 찾아 보세요</button>
+      </div>
+      <div class="buildgrid">
+        <div class="formcard">
+          <div><label><i>to</i>받는 주소</label><input id="fTo" value="0xB0B"></div>
+          <div><label><i>value</i>보낼 ETH</label><input id="fVal" type="number" min="0" step="0.1" value="1"></div>
+          <div><label><i>nonce</i>이 계정의 몇 번째 거래인가요?</label><input id="fNonce" type="number" min="0" value="7"></div>
+          <div><label><i>tip</i>수수료 팁 (gwei)</label><input id="fTip" type="number" min="0" value="2"></div>
+          <div class="btnrow" style="margin-top:4px">
+            <button onclick="fillPaper()">거래 정보를 채워 보세요</button>
+            <button class="btn-amber" id="signBtn" onclick="signPaper()" disabled>거래에 서명해 보세요</button>
+          </div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn-red" id="tamperBtn" onclick="tamper()" disabled>전송값을 100으로 바꿔 보세요</button>
+            <button class="btn-red" id="replayBtn" onclick="tryReplay()" disabled>다른 체인에 보내 보세요</button>
+          </div>
+          <div class="btnrow" style="margin-top:0">
+            <button class="btn-ghost" onclick="resetPaper()">처음부터 다시 해 보세요</button>
+          </div>
+        </div>
+        <div class="paperwrap">
+          <div class="paper">
+            <h5>TRANSACTION <span id="chainTag">· chainId 1 (메인넷)</span></h5>
+            <div class="pline"><span class="k">from</span><span class="v" id="pFrom">0xA11CE</span></div>
+            <div class="pline"><span class="k">to</span><span class="v empty" id="pTo">값 없음</span></div>
+            <div class="pline"><span class="k">value</span><span class="v empty" id="pVal">값 없음</span></div>
+            <div class="pline"><span class="k">nonce</span><span class="v empty" id="pNonce">값 없음</span></div>
+            <div class="pline"><span class="k">tip</span><span class="v empty" id="pTip">값 없음</span></div>
+            <div class="pline"><span class="k">chainId</span><span class="v" id="pChain">1</span></div>
+            <div class="pline"><span class="k">signature</span><span class="v empty" id="pSig">값 없음</span></div>
+            <div class="seal" id="seal">SIGNED<br>by A11CE</div>
+          </div>
+        </div>
+      </div>
+      <div class="verify">
+        <button class="btn-ghost" onclick="verifySig()">노드의 확인 과정을 살펴보세요</button>
+        <div class="vflow">
+          <span class="vchip">📄 문서 + 🖋 서명</span><span class="varr">→</span>
+          <span class="vchip" id="vRec">주소 복원 (ecrecover)</span><span class="varr">→</span>
+          <span class="vchip" id="vCmp">from과 대조</span>
+        </div>
+      </div>
+      <div class="caption" id="paperCap">먼저 거래에 서명해 주세요. 그다음 전송값과 chainId를 바꾸면 어떤 결과가 나올지 예상해 보세요.</div>
+      <p class="keynote">개인키를 가진 사람만 거래에 서명할 수 있습니다. 노드는 거래 내용과 서명으로 보낸 사람의 주소를 복원합니다. chainId도 서명 대상에 포함되므로 다른 체인에서는 같은 서명을 그대로 사용할 수 없습니다. EIP-155가 도입되기 전에는 서로 다른 체인에서 같은 거래가 실행될 수 있었습니다.</p>
+      <details class="deep"><summary>시간이 남으면 서명용 nonce도 살펴보세요</summary>
+        <div class="body">ECDSA 서명에는 거래 nonce와 다른 서명용 nonce가 필요합니다. 이 값을 재사용하면 개인키가 노출될 수 있습니다. 현대 지갑은 보통 같은 입력에서 안전한 값을 결정적으로 계산합니다. 하드웨어 지갑은 개인키를 기기 밖으로 내보내지 않고, 기기 안에서 거래에 서명한 결과만 돌려줍니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · 활동4: 노드 검증 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 4</span> 노드의 검증 순서를 맞혀 봅니다 <span class="min">~4'</span></div>
+    <h2>노드는 <em>비용이 적게 드는 검사부터 시작합니다</em></h2>
+    <div class="stage">
+      <div class="togglegrid">
+        <div class="tg"><div class="tt"><i>형식</i>문법·크기·가스 상한</div>
+          <div class="seg" id="segForm">
+            <button class="sel" data-v="ok" onclick="segPick(this)">정상</button>
+            <button data-v="bad" onclick="segPick(this)">가스 상한 초과</button>
+          </div>
+        </div>
+        <div class="tg"><div class="tt"><i>서명</i>이 계정이 직접 승인했나요?</div>
+          <div class="seg" id="segSig">
+            <button class="sel" data-v="ok" onclick="segPick(this)">유효</button>
+            <button data-v="bad" onclick="segPick(this)">위조</button>
+          </div>
+        </div>
+        <div class="tg"><div class="tt"><i>nonce</i>다음 순번인가요? (현재 = 7)</div>
+          <div class="seg" id="segNonce">
+            <button class="sel" data-v="ok" onclick="segPick(this)">7</button>
+            <button data-v="low" onclick="segPick(this)">5 (이미 사용했습니다)</button>
+            <button data-v="future" onclick="segPick(this)">9 (아직 차례가 아닙니다)</button>
+          </div>
+        </div>
+        <div class="tg"><div class="tt"><i>잔액</i>전송값 + 최대 수수료</div>
+          <div class="seg" id="segCost">
+            <button class="sel" data-v="ok" onclick="segPick(this)">충분</button>
+            <button data-v="bad" onclick="segPick(this)">부족</button>
+          </div>
+        </div>
+      </div>
+      <div class="gates">
+        <div class="gtrack"></div>
+        <div class="gchip" id="gchip">TX</div>
+        <div class="gaterow">
+          <div class="gate" id="g0"><b>0 · 형식</b><div class="why">비용이 적게 드는 검사부터 합니다</div></div>
+          <div class="gate" id="g1"><b>1 · 서명</b><div class="why">주소를 복원해야 계정을 조회할 수 있습니다</div></div>
+          <div class="gate" id="g2"><b>2 · nonce</b><div class="why">같은 거래가 다시 실행되는 일을 막습니다</div></div>
+          <div class="gate" id="g3"><b>3 · 잔액</b><div class="why">필요한 금액을 낼 수 있는지 확인합니다</div></div>
+          <div class="gate poolbox" id="g4"><b>txpool</b><div class="why" id="poolWhy">대기실</div></div>
+        </div>
+      </div>
+      <div class="errline" id="errLine"></div>
+      <div class="caption" id="gCap">실패 조건을 하나 골라 주세요. 어느 검사에서 멈출지 먼저 예상한 뒤 거래를 제출해 보세요.</div>
+      <div class="btnrow">
+        <button onclick="runGates()">이 조건으로 제출해 보세요</button>
+        <button class="btn-ghost" onclick="resetGates()">조건을 다시 선택해 보세요</button>
+      </div>
+      <p class="keynote">노드는 먼저 형식처럼 확인하기 쉬운 항목을 검사합니다. 잘못된 거래가 서명 검증에 계산 자원을 쓰지 못하게 막기 위해서입니다. 서명에서 주소를 복원한 뒤에는 해당 계정의 nonce와 잔액을 차례로 확인할 수 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · 활동5: txpool 심화 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 5</span> txpool의 규칙을 확인합니다 <span class="min">~4'</span></div>
+    <h2>같은 계정에서는 <em>nonce 순서가 먼저입니다</em></h2>
+    <div class="stage">
+      <div class="nonceboard">
+        <div class="noncehero">
+          <div><div class="nl">현재 계정 nonce</div><small>다음 실행 가능 번호입니다</small></div>
+          <strong>7</strong>
+        </div>
+        <div class="nonceranges">
+          <div class="noncerange used"><b>0부터 6까지</b><span>이미 사용한 nonce입니다</span></div>
+          <div class="noncerange next"><b>nonce 7</b><span>지금 pending이 될 수 있습니다</span></div>
+          <div class="noncerange future"><b>nonce 8 이상</b><span>앞 순번이 없으면 queued가 됩니다</span></div>
+        </div>
+      </div>
+      <p class="dim" style="margin-top:0">거래를 제출하면서 각 nonce가 어느 상태로 들어가는지 확인해 보세요.</p>
+      <div class="pooltop">
+        <button onclick="pushTx(7,1)">제출 · nonce 7 / tip 1</button>
+        <button onclick="pushTx(8,3)">제출 · nonce 8 / tip 3</button>
+        <button onclick="pushTx(6,5)">제출 · nonce 6 / tip 5</button>
+        <button onclick="pushTx(10,10)">제출 · nonce 10 / tip 10</button>
+        <button class="btn-ghost" onclick="resetPool()">처음부터 다시 해 보세요</button>
+      </div>
+      <div class="pooltop">
+        <button class="btn-amber" onclick="speedUp()">⚡ nonce 7의 tip을 5로 높여 보세요</button>
+        <button class="btn-red" onclick="cancelTx()">원래 거래 취소하기 · 같은 nonce의 무해한 거래로 교체</button>
+      </div>
+      <div class="shelf" id="shelf"><span class="empty">아직 비어 있습니다.</span></div>
+      <div class="legend">
+        <span class="lg-g">pending · 지금 실행할 수 있습니다</span><span class="lg-y">queued · 앞 순번을 기다립니다</span><span class="lg-r">거절 · 이미 사용한 순번입니다</span>
+      </div>
+      <div class="quiz" id="qz1">
+        <div class="q">tip이 10인 nonce 10 거래가 tip이 1인 nonce 7 거래보다 먼저 실행될 수 있을까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qz1',0)">네, tip이 높으면 먼저 실행됩니다</button>
+          <button class="qopt" onclick="qpick('qz1',1)">아니요, 같은 계정에서는 순번이 먼저입니다</button>
+          <button class="qopt" onclick="qpick('qz1',2)">둘 중 하나가 무작위로 실행됩니다</button>
+        </div>
+      </div>
+      <div class="caption" id="poolCap">거래를 넣기 전에 pending과 queued에 놓일 거래를 먼저 예상해 보세요.</div>
+      <div class="btnrow">
+        <button class="btn-amber" onclick="pickCandidates()">블록 후보를 골라 보세요</button>
+      </div>
+      <div class="cancellesson" id="cancelLesson" role="status" hidden>
+        <b>취소가 항상 성공하는 것은 아닙니다</b>
+        <p>실제 네트워크에서는 원래 거래가 취소 거래보다 먼저 블록에 포함될 수 있습니다. 이미 블록에 포함된 거래는 취소하거나 되돌릴 수 없습니다.</p>
+      </div>
+      <p class="keynote">같은 nonce로 새 거래를 보내면 기존 거래를 교체할 수 있습니다. 노드는 스팸을 막기 위해 수수료가 충분히 높아진 거래만 교체용으로 받아들입니다. Geth의 기본 인상 폭은 10%이며 클라이언트 설정에 따라 달라질 수 있습니다. 속도 향상은 같은 nonce의 수수료를 높이는 기능이고, 취소는 같은 nonce로 본인에게 0 ETH를 보내는 새 거래를 만드는 기능입니다.</p>
+      <details class="deep"><summary>시간이 남으면 txpool에서 거래가 사라지는 경우도 살펴보세요</summary>
+        <div class="body">txpool의 크기는 제한되어 있습니다. 공간이 부족하면 수수료가 낮은 거래가 먼저 빠질 수 있고, 앞 순번이 오지 않은 queued 거래는 일정 시간이 지나면 삭제될 수 있습니다. txpool은 블록체인의 합의 기록이 아니라 각 노드가 따로 관리하는 상태입니다. 일부 클라이언트는 로컬에서 제출한 거래를 저장해 두었다가 재시작한 뒤 복원하기도 합니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · 선택 활동: 수수료의 구조 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">선택 활동</span> 시간이 남으면 수수료도 살펴봅니다 <span class="min">~2'</span></div>
+    <h2>가스비는 <em>기본요금과 tip으로 이루어집니다</em></h2>
+    <div class="stage">
+      <div class="feegrid">
+        <div class="feectl">
+          <label>거래 요청 혼잡도를 바꿔 보세요</label>
+          <div class="trafficviz" id="trafficViz" data-level="clear">
+            <div class="traffichead">
+              <span>거래 패킷 흐름 개념도</span>
+              <b id="trafficState">원활합니다</b>
+            </div>
+            <div class="netroad">
+              <div class="gateprice"><span>base fee</span><b id="roadBaseFee">확인 중</b><span>· maxFee 60</span></div>
+              <div class="netsource"><i>👛</i><span>지갑들</span></div>
+              <div class="packetfield" id="packetField"></div>
+              <div class="mytx" id="myTx">MY TX</div>
+              <div class="netqueue" id="netQueue">
+                <span class="queuebit">TX</span><span class="queuebit">TX</span><span class="queuebit">TX</span>
+                <span class="queuebit">TX</span><span class="queuebit">TX</span>
+              </div>
+              <div class="netgate"></div>
+              <div class="netnode"><i>🧱</i><span>블록 공간</span></div>
+            </div>
+            <div class="trafficmeta" id="trafficMeta">적은 수의 거래가 빠르게 이동합니다.</div>
+          </div>
+          <input type="range" id="cong" min="0" max="100" value="30" oninput="feeUpdate()">
+          <div class="feebars">
+            <div class="fbar"><span class="n">base fee</span><div class="fbwrap"><div class="fb fb-base" id="fbBase"></div></div><span class="val" id="fvBase">확인 중</span></div>
+            <div class="fbar"><span class="n">+ 내 tip</span><div class="fbwrap"><div class="fb fb-tip" id="fbTip" style="width:8%"></div></div><span class="val">2 gwei</span></div>
+            <div class="fbar"><span class="n">내 maxFee</span><div class="fbwrap"><div class="fb fb-max" id="fbMax" style="width:60%"></div></div><span class="val">60 gwei</span></div>
+          </div>
+        </div>
+        <div class="feeverdict">
+          <div class="t">이 혼잡도에서 내 거래는</div>
+          <div class="mytxresult" id="myTxResult">
+            <span class="tag">MY TX</span>
+            <span class="cmp" id="feeCompare">base fee를 확인합니다</span>
+          </div>
+          <div class="fverdict" id="fVerdict">확인 중입니다</div>
+          <div class="burnnote" id="fNote">base fee는 네트워크가 혼잡도에 따라 자동으로 정하는 기본요금이고, <b style="color:#ffd166">소각(burn)</b>됩니다. tip만 블록 제안자의 몫입니다.</div>
+        </div>
+      </div>
+      <div class="quiz" id="qzf">
+        <div class="q">tip을 0으로 설정하면 거래는 어떻게 될까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qzf',0)">무효 거래로 거절됩니다</button>
+          <button class="qopt" onclick="qpick('qzf',1)">유효하지만 선택이 늦어질 수 있습니다</button>
+          <button class="qopt" onclick="qpick('qzf',2)">가장 먼저 블록에 포함됩니다</button>
+        </div>
+        <div class="btnrow" style="margin-top:12px"><button class="btn-ghost" onclick="qreveal('qzf',1)">정답을 확인해 보세요</button></div>
+      </div>
+      <p class="keynote">EIP-1559 이후 base fee는 네트워크 사용량에 따라 정해지고 소각됩니다. tip은 블록 제안자에게 전달됩니다. maxFee가 base fee보다 낮으면 현재 블록에는 거래를 포함할 수 없습니다. maxFee가 base fee 이상이면 설정한 tip의 일부만 지급되더라도 거래를 포함할 수 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · 정리 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">정리</span> 오늘 살펴본 경로를 다시 확인합니다</div>
+    <h2>검증을 통과한 거래가 <em>txpool에 들어갑니다</em></h2>
+    <div class="stage" style="margin-bottom:20px">
+      <div class="bigmap">
+        <div class="bm"><b>핵심 정보</b><span>무엇을 보낼지 정합니다</span></div>
+        <div class="bm"><b>서명</b><span>chainId까지 함께 서명합니다</span></div>
+        <div class="bm"><b>RPC</b><span>노드에 거래를 전달합니다</span></div>
+        <div class="bm"><b>형식 검사</b><span>간단한 항목부터 검사합니다</span></div>
+        <div class="bm"><b>세 가지 검사</b><span>서명과 nonce와 잔액을 확인합니다</span></div>
+        <div class="bm"><b>pending과 queued</b><span>nonce에 따라 자리가 정해집니다</span></div>
+        <div class="bm"><b>교체</b><span>같은 nonce의 수수료를 높입니다</span></div>
+        <div class="bm"><b>블록 후보</b><span>블록에 포함될 차례를 기다립니다</span></div>
+      </div>
+    </div>
+    <div class="keys">
+      <div class="key"><div class="ic">🖋️</div><div class="en">SIGNATURE</div><b>누가 승인했나요?</b><p>보낸 사람이 거래를 승인했다는 사실을 확인합니다. 거래 내용이나 chainId가 바뀌면 서명이 맞지 않습니다.</p></div>
+      <div class="key"><div class="ic">🔢</div><div class="en">NONCE</div><b>몇 번째 거래인가요?</b><p>계정별 일련번호로 거래가 다시 실행되는 일을 막습니다. 거래를 교체하거나 취소할 때도 사용합니다.</p></div>
+      <div class="key"><div class="ic">⛽</div><div class="en">FEE</div><b>수수료를 얼마까지 낼까요?</b><p>base fee는 소각되고 tip은 제안자에게 전달됩니다. 수수료는 거래 선택과 스팸 방지에 영향을 줍니다.</p></div>
+    </div>
+    <div class="oneline">1교시에서 어느 블록이 맞는지 살펴봤다면, 이번 시간에는 <b>어떤 거래가 블록 후보가 될 수 있는지</b> 살펴봤습니다.</div>
+  </div>
+</section>
+
+<!-- 10 · 연결 + 순서 게임 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">연결</span> 세 교시의 내용을 연결해 봅니다 <span class="min">7'</span></div>
+    <h2>거래를 고른 뒤 <em>블록에 합의합니다</em></h2>
+    <div class="rail3">
+      <div class="stn">
+        <div class="t">1교시 · 리서치</div>
+        <h4>합의 알고리즘</h4>
+        <p>노드가 어느 블록을 공식 기록으로 인정하는지 살펴봅니다.</p>
+      </div>
+      <div class="stn now">
+        <div class="t">2교시 · 지금</div>
+        <h4>트랜잭션 검증과 전파</h4>
+        <p>지갑의 요청이 블록 후보가 되기까지 어떤 과정을 거치는지 살펴봅니다.</p>
+      </div>
+      <div class="stn">
+        <div class="t">3교시 · 개발</div>
+        <h4>RPC와 txpool</h4>
+        <p>Geth의 어느 부분에서 이 과정이 처리되는지 확인합니다.</p>
+      </div>
+    </div>
+    <div class="stage ordergame" style="margin-top:36px">
+      <div class="eyebrow" style="margin-bottom:12px">거래가 이동하는 순서대로 항목을 눌러 주세요 <span class="min oscore" id="oscore">0 / 7</span></div>
+      <div class="slots" id="oslots"></div>
+      <div class="opool" id="opool"></div>
+      <div class="btnrow"><button class="btn-ghost" onclick="orderReset()">항목을 다시 섞어 보세요</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · 산출물 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">내 정리</span> 거래의 여정을 네 칸으로 정리합니다</div>
+    <h2>각 단계에서 일어나는 일을 <em>한 문장씩 적어 주세요</em></h2>
+    <p class="dim">지난주에 만든 S₀ → TX → S₁ 앞에 오늘 정리한 과정이 이어집니다.</p>
+    <div class="outgrid">
+      <div class="flowform">
+        <div class="fcell"><label><i>1</i>지갑 · 서명</label><textarea id="o1" placeholder="예: 지갑이 거래 정보를 만들고 개인키로 서명합니다. chainId도 함께 서명합니다."></textarea></div>
+        <div class="farrow">→</div>
+        <div class="fcell"><label><i>2</i>RPC 전달</label><textarea id="o2" placeholder="예: 서명된 거래를 RPC를 통해 노드에 보냅니다."></textarea></div>
+        <div class="fcell"><label><i>3</i>노드 검증</label><textarea id="o3" placeholder="예: 노드가 형식, 서명, nonce, 잔액 순서로 검사합니다."></textarea></div>
+        <div class="farrow">→</div>
+        <div class="fcell"><label><i>4</i>txpool</label><textarea id="o4" placeholder="예: 검증을 통과한 거래가 pending과 queued로 나뉘어 블록에 포함되기를 기다립니다."></textarea></div>
+        <div class="fwide">
+          <div class="btnrow" style="margin-top:0">
+            <button onclick="submitForm()">구글폼으로 제출</button>
+            <button class="btn-ghost" onclick="copyOutput()">복사</button>
+            <button class="btn-ghost" onclick="downloadOutput()">TXT 백업</button>
+          </div>
+          <p class="dim" style="font-size:13.5px;margin-top:10px">작성 내용은 이 브라우저에 자동 저장되어, 조립 페이지에서 나만의 “트랜잭션 생애주기 지도”로 합쳐집니다. 제출된 답 중 몇 개는 다음 주 도입 2분에서 소개됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="nav"><button onclick="go(-1)" aria-label="이전 슬라이드">↑</button><button onclick="go(1)" aria-label="다음 슬라이드">↓</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollSmoother.min.js"></script>
+<script src="smooth-scroll.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(t){const x=$('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1700)}
+function cap(el,text,mode){el.textContent=text;el.className='caption'+(mode?' '+mode:'')}
+
+/* ---- 예측 퀴즈 ---- */
+const qzSel={};
+function qpick(id,i){
+  const el=$(id); if(el.dataset.done)return;
+  qzSel[id]=i;
+  [...el.querySelectorAll('.qopt')].forEach((b,k)=>b.className='qopt'+(k===i?' sel':''));
+}
+function qreveal(id,ans){
+  const el=$(id); if(el.dataset.done)return; el.dataset.done='1';
+  [...el.querySelectorAll('.qopt')].forEach((b,k)=>{
+    if(k===ans)b.className='qopt right';
+    else if(qzSel[id]===k)b.className='qopt wrong';
+    else b.className='qopt';
+  });
+}
+function qreset(id){
+  const el=$(id); delete el.dataset.done; delete qzSel[id];
+  [...el.querySelectorAll('.qopt')].forEach(b=>b.className='qopt');
+}
+function revealReview(){qreveal('qzr1',1);qreveal('qzr2',1)}
+
+/* ---- 활동1 · 필드 해부 ---- */
+const FIELDS=[
+  ['from','0xA11CE (자동)','보낸 사람의 주소입니다. 거래 데이터에 직접 적기보다 <b>서명에서 복원</b>합니다.'],
+  ['to','0xB0B','받는 주소입니다. 일반 계정이면 자산을 보내고, <b>컨트랙트 주소면 코드를 실행</b>합니다.'],
+  ['value','1 ETH','보낼 ETH의 양입니다. 토큰 전송이나 컨트랙트 호출에서는 0일 수도 있습니다.'],
+  ['nonce','7','이 계정에서 보내는 몇 번째 거래인지 나타냅니다. 거래가 다시 실행되는 일을 막고 교체와 취소에도 사용합니다.'],
+  ['gasLimit','21,000','이 거래가 사용할 수 있는 계산량의 상한입니다. 단순 ETH 전송에는 21,000 gas가 필요하고 컨트랙트 호출에는 더 많은 gas가 필요할 수 있습니다.'],
+  ['maxFeePerGas','60 gwei','gas 한 단위에 지불할 최대 금액입니다. base fee가 이 값보다 높으면 현재 블록에 포함될 수 없습니다.'],
+  ['tip <span class="tagn">priority</span>','2 gwei','블록 제안자에게 전달할 최대 tip입니다. 거래가 선택되는 순서에 영향을 줄 수 있습니다.'],
+  ['chainId','1','서명이 어느 체인에서 유효한지 구분합니다. 서로 다른 체인에서 같은 서명이 재사용되는 일을 막습니다.'],
+];
+let fOpened=new Set();
+function drawFields(){
+  $('fieldbook').innerHTML=FIELDS.map((f,i)=>`
+    <div class="frow2" id="fr${i}" onclick="fToggle(${i})">
+      <div class="head2"><span class="fk">${f[0]}</span><span class="fv">${f[1]}</span><span class="arrow">›</span></div>
+      <div class="fwhy">${f[2]}</div>
+    </div>`).join('');
+}
+function fToggle(i){
+  const el=$('fr'+i); el.classList.toggle('open');
+  if(el.classList.contains('open'))fOpened.add(i);
+  $('fprog').textContent='열어본 칸 '+fOpened.size+' / 8';
+  if(fOpened.size===8)cap($('fbCap'),'여덟 가지 정보를 모두 확인했습니다. 사용자는 보통 to와 value를 입력하고, 나머지는 지갑이 노드에 물어보고 채웁니다.','ok');
+}
+
+/* ---- 활동3 · 키 파생 과정 ---- */
+const DERIVE_EXAMPLES=[
+  {
+    privateKey:'0x0000000000000000000000000000000000000000000000000000000000000001',
+    publicKey:'0x79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798483ada7726a3c4655da4fbfc0e1108a8fd17b448a68554199c47d08ffb10d4b8',
+    hash:'0xc0a6c424ac7157ae408398df7e5f4552091a69125d5dfcb7b8c2659029395bdf',
+    address:'0x7E5F4552091A69125d5DfCb7b8C2659029395Bdf'
+  },
+  {
+    privateKey:'0x0000000000000000000000000000000000000000000000000000000000000002',
+    publicKey:'0xc6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee51ae168fea63dc339a3c58419466ceaeef7f632653266d0e1236431a950cfe52a',
+    hash:'0xeedf1a9c68b3f4a8b1a1032b2b5ad5c4795c026514f8317c7a215e218dccd6cf',
+    address:'0x2B5AD5c4795c026514f8317c7a215E218DcCD6cF'
+  },
+  {
+    privateKey:'0x0000000000000000000000000000000000000000000000000000000000000003',
+    publicKey:'0xf9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9388f7b0f632de8140fe337e62a37f3566500a99934c2231b6cb9fd7584b8e672',
+    hash:'0x75bf18e34f9add02a2fe5a146813eb9362372eef6200f3b1dbc3f819671cba69',
+    address:'0x6813Eb9362372EEF6200f3b1dbC3f819671cBA69'
+  }
+];
+let dvBusy=false,deriveIndex=0;
+function shortHex(value,head=12,tail=10){
+  return value.slice(0,head)+'…'+value.slice(-tail);
+}
+function resetDeriveVisual(){
+  const ex=DERIVE_EXAMPLES[deriveIndex%DERIVE_EXAMPLES.length];
+  ['dn0','dn1','dn2'].forEach(i=>$(i).classList.remove('on'));
+  ['da0','da1'].forEach(i=>$(i).classList.remove('on','done','deny'));
+  $('privValue').textContent=ex.privateKey;
+  $('privValue').className='v';
+  $('pubValue').textContent='계산 전입니다';
+  $('pubValue').className='v wait';
+  $('hashInput').textContent='공개키 입력을 기다립니다';
+  $('hashOutput').textContent='해시값을 계산합니다';
+  $('addrValue').textContent='계산 전입니다';
+  $('addrValue').className='v wait';
+}
+async function playDerive(){
+  if(dvBusy)return; dvBusy=true;
+  const ex=DERIVE_EXAMPLES[deriveIndex%DERIVE_EXAMPLES.length];
+  resetDeriveVisual();
+  $('dn0').classList.add('on');
+  $('deriveBtn').disabled=true;
+  cap($('paperCap'),'개인키 k를 기준점 G와 곱하고 있습니다. 그래프의 점이 이동하는 모습을 확인해 보세요.');
+  await wait(350);
+  $('da0').classList.add('on');
+  const motion=$('curveMotion');
+  if(motion&&motion.beginElement)motion.beginElement();
+  await wait(1650);
+  $('da0').classList.remove('on');
+  $('da0').classList.add('done');
+  $('dn1').classList.add('on');
+  $('pubValue').textContent=ex.publicKey;
+  $('pubValue').className='v reveal';
+  cap($('paperCap'),'곡선 위의 점이 공개키가 되었습니다. 이제 공개키를 Keccak-256 함수에 넣습니다.');
+  await wait(650);
+  $('da1').classList.add('on');
+  $('hashInput').textContent=shortHex(ex.publicKey,16,12);
+  $('hashOutput').textContent='계산 중입니다';
+  await wait(1250);
+  $('da1').classList.remove('on');
+  $('da1').classList.add('done');
+  $('hashOutput').textContent=shortHex(ex.hash,12,10);
+  $('dn2').classList.add('on');
+  $('addrValue').textContent=ex.address;
+  $('addrValue').className='v reveal';
+  cap($('paperCap'),'공개키를 해시한 뒤 마지막 20바이트를 가져오면 주소가 됩니다. 같은 과정을 다른 예시값으로 다시 확인할 수 있습니다.','ok');
+  deriveIndex=(deriveIndex+1)%DERIVE_EXAMPLES.length;
+  $('deriveBtn').textContent='다른 예시값으로 다시 확인해 보세요';
+  $('deriveBtn').disabled=false;
+  dvBusy=false;
+}
+function tryReverse(){
+  if(dvBusy){toast('키 계산이 끝난 뒤 다시 시도해 주세요');return}
+  ['da0','da1'].forEach(i=>{$(i).classList.add('deny');setTimeout(()=>$(i).classList.remove('deny'),1800)});
+  cap($('paperCap'),'주소에서 개인키를 찾지 못했습니다. 해시와 타원곡선 연산을 반대로 계산하는 것은 현실적으로 불가능합니다.','bad');
+}
+
+/* ---- 활동2 · 거래 문서 ---- */
+let filled=false,signed=false;
+function pseudoSig(s){let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return '0x'+h.toString(16).padStart(8,'0')+'…'}
+function docBody(){return $('pTo').textContent+$('pVal').textContent+$('pNonce').textContent+$('pTip').textContent+$('pChain').textContent}
+function fillPaper(){
+  const to=$('fTo').value||'값 없음', v=$('fVal').value||'0', n=$('fNonce').value||'0', t=$('fTip').value||'0';
+  $('pTo').textContent=to; $('pVal').textContent=v+' ETH'; $('pNonce').textContent=n; $('pTip').textContent=t+' gwei';
+  ['pTo','pVal','pNonce','pTip'].forEach(i=>$(i).className='v');
+  $('pChain').textContent='1'; $('chainTag').textContent='· chainId 1 (메인넷)';
+  $('pSig').textContent='값 없음'; $('pSig').className='v empty';
+  $('seal').className='seal'; signed=false; filled=true;
+  $('signBtn').disabled=false; $('tamperBtn').disabled=true; $('replayBtn').disabled=true;
+  cap($('paperCap'),'거래 정보를 채웠습니다. 아직 서명하지 않았으므로 노드에 보낼 수 없습니다.');
+}
+function signPaper(){
+  if(!filled)return;
+  $('pSig').textContent=pseudoSig(docBody()); $('pSig').className='v';
+  $('seal').className='seal on'; signed=true;
+  $('tamperBtn').disabled=false; $('replayBtn').disabled=false;
+  cap($('paperCap'),'거래에 서명했습니다. 거래 내용과 chainId 1이 모두 서명에 포함됩니다. 전송값이나 chainId를 바꾸면 어떻게 될지 확인해 보세요.','ok');
+}
+function tamper(){
+  if(!signed)return;
+  $('pVal').textContent='100 ETH'; $('pVal').className='v tampered';
+  $('seal').className='seal on broken';
+  cap($('paperCap'),'전송값을 1 ETH에서 100 ETH로 바꿨습니다. 거래 내용이 달라져 기존 서명이 맞지 않습니다.','bad');
+  $('tamperBtn').disabled=true;
+}
+function tryReplay(){
+  if(!signed)return;
+  $('pChain').textContent='5'; $('pChain').className='v tampered';
+  $('chainTag').textContent='· chainId 5 (다른 체인)';
+  $('seal').className='seal on broken';
+  cap($('paperCap'),'chainId 1을 대상으로 만든 서명을 chainId 5에 사용했습니다. 서명 대상이 달라졌으므로 노드가 거래를 거부합니다.','bad');
+  $('replayBtn').disabled=true;
+}
+function resetPaper(){
+  filled=false; signed=false;
+  ['pTo','pVal','pNonce','pTip','pSig'].forEach(i=>{$(i).textContent='값 없음';$(i).className='v empty'});
+  $('pChain').textContent='1'; $('pChain').className='v'; $('chainTag').textContent='· chainId 1 (메인넷)';
+  $('seal').className='seal';
+  $('signBtn').disabled=true; $('tamperBtn').disabled=true; $('replayBtn').disabled=true;
+  $('vRec').textContent='주소 복원 (ecrecover)'; $('vRec').className='vchip';
+  $('vCmp').textContent='from과 대조'; $('vCmp').className='vchip';
+  resetDeriveVisual();
+  $('deriveBtn').textContent='예시값이 변하는 과정을 확인해 보세요';
+  $('deriveBtn').disabled=false;
+  cap($('paperCap'),'먼저 거래에 서명해 주세요. 그다음 전송값과 chainId를 바꾸면 어떤 결과가 나올지 예상해 보세요.');
+}
+async function verifySig(){
+  if($('pSig').textContent==='값 없음'){toast('먼저 거래에 서명해 주세요');return}
+  $('vRec').className='vchip'; $('vCmp').className='vchip'; $('vCmp').textContent='from과 대조';
+  $('vRec').textContent='주소 복원 중…';
+  await wait(750);
+  const ok=pseudoSig(docBody())===$('pSig').textContent;
+  const rec=ok?'0xA11CE':'0x'+(((Math.random()*0xEFFFF)|0)+0x10000).toString(16).toUpperCase();
+  $('vRec').textContent='복원된 주소: '+rec;
+  await wait(750);
+  if(ok){
+    $('vCmp').textContent='from(0xA11CE)과 일치 ✓'; $('vCmp').className='vchip good';
+    cap($('paperCap'),'노드가 서명에서 복원한 주소와 from이 일치합니다. 보낸 사람이 직접 승인한 거래입니다.','ok');
+  }else{
+    $('vCmp').textContent='from(0xA11CE)과 불일치 ✕'; $('vCmp').className='vchip badc';
+    cap($('paperCap'),'거래 내용이나 chainId가 바뀌어 복원한 주소와 from이 일치하지 않습니다. 노드가 거래를 거부합니다.','bad');
+  }
+}
+
+/* ---- 활동3 · 여정 + 전파 ---- */
+const J=4;
+function jTo(i){$('jchip').style.left=`calc((100% - 84px) * ${i} / ${J-1})`}
+let jBusy=false;
+function resetJourney(){
+  jBusy=false; jTo(0);
+  $('jchip').className='jchip'; $('jseal').textContent='unsigned';
+  for(let i=0;i<J;i++)$('js'+i).className='stn2';
+  for(let i=0;i<6;i++)$('gn'+i).classList.remove('got');
+  $('gNote').textContent='정상 여정을 재생하면 전파까지 이어집니다.';
+  cap($('jCap'),'위조된 서명은 어느 정거장에서 멈출지 먼저 예상해 보세요.');
+}
+async function playJourney(okSig){
+  if(jBusy)return; resetJourney(); jBusy=true;
+  $('js0').classList.add('on');
+  cap($('jCap'),'① 지갑이 거래 정보를 작성하고 '+(okSig?'개인키로 서명합니다.':'위조한 서명을 붙입니다.'));
+  await wait(900); if(!jBusy)return;
+  $('jseal').textContent=okSig?'signed ✓':'forged ?';
+  if(!okSig)$('jchip').style.background='#ffe9d6';
+  $('js0').classList.add('pass');
+  jTo(1); $('js1').classList.add('on');
+  cap($('jCap'),'② 지갑이 eth_sendRawTransaction 요청으로 서명된 거래를 RPC 노드에 보냅니다.');
+  await wait(1100); if(!jBusy)return;
+  $('js1').classList.add('pass');
+  jTo(2); $('js2').classList.add('on');
+  cap($('jCap'),'③ 노드가 형식과 서명과 nonce와 잔액을 검사합니다.');
+  await wait(1100); if(!jBusy)return;
+  if(okSig){
+    $('js2').classList.add('pass');
+    jTo(3); $('js3').classList.add('on');
+    await wait(1000); if(!jBusy)return;
+    $('js3').classList.add('pass');
+    cap($('jCap'),'④ 검증을 통과한 거래가 txpool에 들어갑니다. 노드는 이 거래를 이웃 노드에 알립니다.','ok');
+    $('gn0').classList.add('got');
+    for(let i=1;i<6;i++){
+      await wait(420); if(!jBusy)return;
+      $('gn'+i).classList.add('got');
+      $('gNote').textContent=`전파 중… ${i+1} / 6 노드의 txpool에 도착`;
+    }
+    $('gNote').textContent='거래는 블록에 포함되기 전부터 여러 노드의 txpool로 전파됩니다.';
+  }else{
+    $('js2').classList.add('deny');
+    $('jchip').classList.add('bad'); await wait(450);
+    $('jchip').classList.add('drop');
+    cap($('jCap'),'③ 서명 검증에 실패했습니다. 노드는 거래를 버리고 이웃 노드에도 전파하지 않습니다.','bad');
+  }
+  jBusy=false;
+}
+
+/* ---- 활동4 · 관문 ---- */
+function segPick(btn){
+  [...btn.parentElement.children].forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+}
+function segVal(id){return document.querySelector('#'+id+' .sel').dataset.v}
+const G=6;
+function gTo(i){$('gchip').style.left=`calc((100% - 70px) * ${i} / ${G-1})`}
+let gBusy=false;
+function showErr(msg){$('errLine').innerHTML=msg?('실제 오류 문구 · <b>'+msg+'</b>'):''}
+function resetGates(){
+  gBusy=false; gTo(0);
+  $('gchip').className='gchip';
+  ['g0','g1','g2','g3'].forEach(i=>$(i).className='gate');
+  $('g4').className='gate poolbox'; $('poolWhy').textContent='대기실';
+  showErr('');
+  cap($('gCap'),'실패 조건을 하나 골라 주세요. 어느 검사에서 멈출지 먼저 예상한 뒤 거래를 제출해 보세요.');
+}
+async function runGates(){
+  if(gBusy)return; resetGates(); gBusy=true;
+  const form=segVal('segForm'), sig=segVal('segSig'), non=segVal('segNonce'), cost=segVal('segCost');
+  // 게이트 0 형식
+  gTo(1); $('g0').classList.add('on');
+  cap($('gCap'),'0단계에서 거래 형식과 크기와 gasLimit을 확인합니다. 이 검사는 계산 비용이 적게 듭니다.');
+  await wait(850); if(!gBusy)return;
+  if(form==='bad'){
+    $('g0').classList.add('deny'); $('gchip').classList.add('bad');
+    showErr('exceeds block gas limit');
+    cap($('gCap'),'0단계에서 멈췄습니다. gasLimit이 블록 상한보다 커서 서명을 검사하기 전에 거부합니다.','bad'); gBusy=false; return;
+  }
+  $('g0').classList.add('pass');
+  // 관문 1 서명
+  gTo(2); $('g1').classList.add('on');
+  cap($('gCap'),'1단계에서 서명으로 보낸 사람의 주소를 복원하고 from과 비교합니다.');
+  await wait(900); if(!gBusy)return;
+  if(sig==='bad'){
+    $('g1').classList.add('deny'); $('gchip').classList.add('bad');
+    showErr('invalid sender');
+    cap($('gCap'),'1단계에서 멈췄습니다. 복원한 주소와 from이 달라 거래를 거부합니다.','bad'); gBusy=false; return;
+  }
+  $('g1').classList.add('pass');
+  // 관문 2 nonce
+  gTo(3); $('g2').classList.add('on');
+  cap($('gCap'),'2단계에서 해당 계정의 다음 nonce인 7과 제출된 nonce를 비교합니다.');
+  await wait(900); if(!gBusy)return;
+  if(non==='low'){
+    $('g2').classList.add('deny'); $('gchip').classList.add('bad');
+    showErr('nonce too low');
+    cap($('gCap'),'2단계에서 멈췄습니다. nonce 5는 이미 사용했으므로 다시 실행할 수 없습니다.','bad'); gBusy=false; return;
+  }
+  $('g2').classList.add('pass');
+  // 관문 3 잔액
+  gTo(4); $('g3').classList.add('on');
+  cap($('gCap'),non==='future'
+    ?'3단계에서 잔액을 확인합니다. nonce 9는 아직 차례가 아니지만 이 단계에서 거부하지는 않습니다.'
+    :'3단계에서 잔액이 전송값과 최대 수수료를 감당할 수 있는지 확인합니다.');
+  await wait(900); if(!gBusy)return;
+  if(cost==='bad'){
+    $('g3').classList.add('deny'); $('gchip').classList.add('bad');
+    showErr('insufficient funds for gas * price + value');
+    cap($('gCap'),'3단계에서 멈췄습니다. 전송값과 최대 수수료를 낼 수 없어 거래를 거부합니다.','bad'); gBusy=false; return;
+  }
+  $('g3').classList.add('pass');
+  gTo(5);
+  await wait(900); if(!gBusy)return;
+  if(non==='future'){
+    $('gchip').classList.add('hold');
+    $('g4').classList.add('hold'); $('poolWhy').textContent='queued (8이 올 때까지)';
+    cap($('gCap'),'거래가 queued에 들어갔습니다. nonce 9는 nonce 8이 도착할 때까지 기다립니다.','warn');
+  }else{
+    $('g4').classList.add('in'); $('poolWhy').textContent='pending (실행 가능)';
+    cap($('gCap'),'모든 검사를 통과했습니다. 거래가 바로 실행할 수 있는 pending 상태로 들어갔습니다.','ok');
+  }
+  gBusy=false;
+}
+
+/* ---- 활동5 · txpool ---- */
+const poolState={};
+function shelfDraw(){
+  const shelf=$('shelf');
+  const keys=Object.keys(poolState).map(Number).sort((a,b)=>a-b);
+  if(!keys.length){shelf.innerHTML='<span class="empty">아직 비어 있습니다.</span>';return}
+  shelf.innerHTML=keys.map(n=>{
+    const t=poolState[n];
+    const lab=t.cls==='ready'?'<span class="lab lab-p">pending</span>':t.cls==='queued'?'<span class="lab lab-q">queued</span>':'';
+    const body=t.cancelled?`Tx nonce ${n}<small>취소 · 본인에게 0 ETH 전송</small>`:`Tx nonce ${n}<small>tip ${t.tip}</small>`;
+    return `<div class="pcard ${t.cls}${t.flash?' replaced':''}" id="pc${n}">${lab}${body}<span class="badge" id="bd${n}"></span></div>`;
+  }).join('');
+  Object.values(poolState).forEach(t=>t.flash=false);
+}
+function recompute(){
+  const keys=Object.keys(poolState).map(Number).sort((a,b)=>a-b);
+  let expect=7;
+  for(const n of keys){
+    if(poolState[n].cls==='rejected')continue;
+    if(n===expect){poolState[n].cls='ready';expect++}
+    else poolState[n].cls='queued';
+  }
+}
+function pushTx(n,tip){
+  if(poolState[n]){toast('이미 제출한 nonce입니다. 교체 기능을 사용해 주세요.');return}
+  if(n<7){
+    poolState[n]={tip,cls:'rejected'}; shelfDraw();
+    cap($('poolCap'),`nonce ${n}은 이미 사용했습니다. 노드가 nonce too low 오류로 거부합니다.`,'bad'); return;
+  }
+  poolState[n]={tip,cls:'queued'};
+  recompute(); shelfDraw();
+  if(poolState[n].cls==='ready'){
+    const chain=Object.keys(poolState).map(Number).filter(k=>k>n&&poolState[k].cls==='ready');
+    cap($('poolCap'),`nonce ${n} 거래가 pending에 들어갔습니다.`+(chain.length?` 기다리던 ${chain.join(', ')}번도 pending으로 이동했습니다.`:''),'ok');
+  }else{
+    cap($('poolCap'),`nonce ${n} 거래는 앞 순번이 없어 queued에서 기다립니다.`,'warn');
+  }
+}
+function speedUp(){
+  const t=poolState[7];
+  if(!t||t.cls==='rejected'){toast('먼저 nonce 7 거래를 제출해 주세요');return}
+  if(t.cancelled){toast('이미 취소로 교체된 거래입니다');return}
+  if(t.tip>=5){toast('이미 tip 5 이상입니다');return}
+  t.tip=5; t.flash=true; shelfDraw();
+  cap($('poolCap'),'같은 nonce 7의 tip을 1에서 5로 높였습니다. 기존 거래 대신 새 거래가 txpool에 들어갑니다.','ok');
+}
+function cancelTx(){
+  const t=poolState[7];
+  if(!t||t.cls==='rejected'){toast('먼저 nonce 7 거래를 제출해 주세요');return}
+  if(t.cancelled){toast('이미 취소된 거래입니다');return}
+  t.cancelled=true; t.tip=6; t.flash=true; shelfDraw();
+  cap($('poolCap'),'같은 nonce 7로 본인에게 0 ETH를 보내는 거래를 만들었습니다. 이 거래가 기존 거래를 교체합니다. 취소 거래도 블록에 포함되면 수수료를 냅니다.','warn');
+}
+function resetPool(){
+  for(const k in poolState)delete poolState[k];
+  shelfDraw(); qreset('qz1');
+  $('cancelLesson').classList.remove('show');
+  $('cancelLesson').hidden=true;
+  cap($('poolCap'),'거래를 넣기 전에 pending과 queued에 놓일 거래를 먼저 예상해 보세요.');
+}
+async function pickCandidates(){
+  const ready=Object.keys(poolState).map(Number).filter(n=>poolState[n].cls==='ready').sort((a,b)=>a-b);
+  if(!ready.length){toast('먼저 거래를 제출해 주세요');return}
+  qreveal('qz1',1);
+  cap($('poolCap'),'같은 계정에서 보낸 거래는 nonce 순서대로 블록 후보가 됩니다.');
+  for(let i=0;i<ready.length;i++){
+    const b=$('bd'+ready[i]); if(b){b.textContent=(i+1)+'번';b.classList.add('show')}
+    await wait(600);
+  }
+  const hasQueued=Object.values(poolState).some(t=>t.cls==='queued');
+  cap($('poolCap'),'nonce 순서대로 후보가 됩니다.'+(hasQueued?' nonce 10은 tip이 높아도 nonce 9가 없어 queued에 남습니다.':'')+' 같은 계정에서는 tip보다 nonce가 먼저입니다.','ok');
+  const lesson=$('cancelLesson');
+  if(poolState[7]?.cancelled){
+    lesson.hidden=false;
+    requestAnimationFrame(()=>lesson.classList.add('show'));
+  }else{
+    lesson.classList.remove('show');
+    lesson.hidden=true;
+  }
+}
+
+/* ---- 활동6 · 수수료 ---- */
+function trafficUpdate(c){
+  const field=$('packetField');
+  if(!field.children.length){
+    for(let i=0;i<14;i++){
+      const packet=document.createElement('span');
+      packet.className='netpacket';
+      packet.textContent='TX';
+      field.appendChild(packet);
+    }
+  }
+  const packets=[...field.children];
+  const count=Math.min(14,2+Math.round(c/8));
+  const baseDuration=2.2+c*.032;
+  packets.forEach((packet,i)=>{
+    const active=i<count;
+    packet.style.display=active?'grid':'none';
+    if(!active)return;
+    const duration=baseDuration+(i%3)*.16;
+    packet.style.top=(36+(i%3)*27)+'px';
+    packet.style.animationDuration=duration.toFixed(2)+'s';
+    packet.style.animationDelay=(-((i/count)*duration)).toFixed(2)+'s';
+    packet.style.setProperty('--static-left',(14+(i/Math.max(1,count-1))*60).toFixed(1)+'%');
+  });
+
+  const queueCount=Math.min(5,Math.max(0,Math.round((c-42)/11)));
+  [...$('netQueue').children].forEach((bit,i)=>bit.classList.toggle('on',i<queueCount));
+
+  const viz=$('trafficViz'),state=$('trafficState'),meta=$('trafficMeta');
+  if(c<25){
+    viz.dataset.level='clear';
+    state.textContent='원활합니다';
+    meta.textContent='적은 수의 거래가 빠르게 이동합니다.';
+  }else if(c<55){
+    viz.dataset.level='normal';
+    state.textContent='거래가 늘고 있습니다';
+    meta.textContent='여러 거래가 노드를 향해 꾸준히 이동합니다.';
+  }else if(c<80){
+    viz.dataset.level='busy';
+    state.textContent='혼잡합니다';
+    meta.textContent='거래 이동이 느려지고 노드 입구에 대기열이 생깁니다.';
+  }else{
+    viz.dataset.level='jam';
+    state.textContent='매우 혼잡합니다';
+    meta.textContent='많은 거래가 천천히 이동하며 블록 공간을 기다립니다.';
+  }
+}
+let myTxStartTimer=null,myTxResultTimer=null;
+function scheduleMyTx(base,max,effectiveTip){
+  clearTimeout(myTxStartTimer);
+  clearTimeout(myTxResultTimer);
+  const tx=$('myTx'),result=$('myTxResult'),compare=$('feeCompare'),verdict=$('fVerdict');
+  const canInclude=base<=max;
+  tx.className='mytx';
+  result.className='mytxresult';
+  compare.textContent=base+(canInclude?' ≤ ':' > ')+max+' gwei';
+  verdict.textContent='MY TX가 base fee 관문으로 이동합니다';
+  verdict.className='fverdict';
+  $('trafficViz').classList.toggle('fee-blocked',!canInclude);
+
+  myTxStartTimer=setTimeout(()=>{
+    tx.classList.add(canInclude?'pass':'hold');
+    myTxResultTimer=setTimeout(()=>{
+      result.classList.add(canInclude?'pass':'hold');
+      if(canInclude){
+        verdict.textContent='현재 블록에 포함할 수 있습니다 ✓';
+        verdict.className='fverdict in';
+        compare.textContent='base '+base+' ≤ maxFee '+max+' · 실제 tip '+effectiveTip;
+      }else{
+        verdict.textContent='base fee가 낮아질 때까지 기다립니다';
+        verdict.className='fverdict out';
+        compare.textContent='base '+base+' > maxFee '+max;
+      }
+    },850);
+  },220);
+}
+function feeUpdate(){
+  const c=+$('cong').value;
+  trafficUpdate(c);
+  const base=Math.round(5+c*1.4); // 5~145 gwei
+  $('fbBase').style.width=Math.min(base,150)/150*100+'%';
+  $('fvBase').textContent=base+' gwei';
+  $('roadBaseFee').textContent=base+' gwei';
+  const max=60;
+  const effectiveTip=Math.max(0,Math.min(2,max-base));
+  scheduleMyTx(base,max,effectiveTip);
+}
+
+/* ---- 순서 게임 ---- */
+const OSTEPS=['필드 8칸 작성','개인키 서명','RPC 전달','형식 검사','3관문 검증','pending/queued','블록 후보'];
+let oNext=0;
+function orderReset(){
+  oNext=0; $('oscore').textContent='0 / 7';
+  $('oslots').innerHTML=OSTEPS.map((_,i)=>`<div class="oslot" id="osl${i}">${i+1}</div>`).join('');
+  const sh=OSTEPS.map((_,i)=>i).sort(()=>Math.random()-.5);
+  $('opool').innerHTML=sh.map(i=>`<button class="ochip" data-i="${i}" onclick="oTry(this)">${OSTEPS[i]}</button>`).join('');
+}
+function oTry(b){
+  const i=+b.dataset.i;
+  if(i===oNext){
+    const sl=$('osl'+i); sl.textContent=OSTEPS[i]; sl.classList.add('filled');
+    b.classList.add('gone'); oNext++;
+    $('oscore').textContent=oNext+' / 7';
+    if(oNext===7)toast('순서를 모두 맞혔습니다. 이 흐름을 산출물에 정리해 주세요.');
+  }else{
+    b.classList.add('no'); setTimeout(()=>b.classList.remove('no'),470);
+  }
+}
+
+/* ---- 저장·제출 ---- */
+const WEEK=2, LSKEY='bay18.w'+WEEK;
+function buildOutput(){
+  return `[BAY18-W2] 트랜잭션 검증과 전파\n1 지갑·서명: ${$('o1').value}\n2 RPC 전달: ${$('o2').value}\n3 노드 검증: ${$('o3').value}\n4 txpool: ${$('o4').value}`;
+}
+function saveLocal(){
+  try{localStorage.setItem(LSKEY,JSON.stringify({
+    f:{o1:$('o1').value,o2:$('o2').value,o3:$('o3').value,o4:$('o4').value},
+    text:buildOutput(),ts:Date.now()
+  }))}catch(e){}
+}
+function restoreLocal(){
+  try{const d=JSON.parse(localStorage.getItem(LSKEY)||'null');
+    if(d&&d.f)['o1','o2','o3','o4'].forEach(k=>{if(d.f[k])$(k).value=d.f[k]});
+  }catch(e){}
+}
+function markSubmitted(){
+  try{const d=JSON.parse(localStorage.getItem(LSKEY)||'{}');d.sub=1;localStorage.setItem(LSKEY,JSON.stringify(d))}catch(e){}
+}
+function doCopy(text){
+  return navigator.clipboard.writeText(text).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();
+  });
+}
+async function copyOutput(){
+  saveLocal(); await doCopy(buildOutput());
+  toast('복사했습니다. 제출 채널에 붙여넣어 주세요.');
+}
+async function submitForm(){
+  saveLocal();
+  const c=window.BAY18_CONFIG||{};
+  if(!c.formAction||!c.fields||!c.fields.output){
+    await doCopy(buildOutput());
+    markSubmitted();
+    toast('구글폼이 설정되지 않아 내용을 복사했습니다. 제출 채널에 붙여넣어 주세요.');
+    return;
+  }
+  const p=new URLSearchParams({usp:'pp_url'});
+  const name=localStorage.getItem('bay18.name')||'';
+  const member=localStorage.getItem('bay18.member')||'';
+  if(c.fields.week)p.set(c.fields.week,'W'+WEEK);
+  if(c.fields.term&&c.term)p.set(c.fields.term,c.term);
+  if(c.fields.member&&member)p.set(c.fields.member,member);
+  if(c.fields.name&&name)p.set(c.fields.name,name);
+  p.set(c.fields.output,buildOutput());
+  window.open(c.formAction+'?'+p.toString(),'_blank');
+  markSubmitted();
+  toast('구글폼을 열었습니다. 폼에서 제출 버튼을 눌러 주세요.');
+}
+function downloadOutput(){
+  saveLocal();
+  const blob=new Blob([buildOutput()+'\n'],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='BAY_2주차_산출물.txt';a.click();URL.revokeObjectURL(url);
+  toast('저장했습니다.');
+}
+['o1','o2','o3','o4'].forEach(k=>$(k).addEventListener('input',saveLocal));
+
+/* ---- 네비게이션 ---- */
+const secs=[...document.querySelectorAll('section')];
+function cur(){let bi=0,bd=1e9;secs.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().top);if(d<bd){bd=d;bi=i}});return bi}
+function go(d){bay18ScrollTo(secs[Math.max(0,Math.min(secs.length-1,cur()+d))])}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||e.target.isContentEditable)return;
+  if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+});
+addEventListener('scroll',()=>{$('progress').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'});
+drawFields(); resetPaper(); resetJourney(); resetGates(); shelfDraw(); orderReset(); feeUpdate(); restoreLocal();
+</script>
+</body>
+</html>
