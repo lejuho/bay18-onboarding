@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BAY 18기 · 5주차 · 내 거래는 언제 확정될까요?</title>
+<style>
+/* ===== 시리즈 공통 토큰 ===== */
+:root{
+  --bg:#060f22; --bg-soft:#0b1a35; --panel:rgba(255,255,255,.05); --line:rgba(150,190,255,.16);
+  --ink:#eef5ff; --ink-dim:#9fb4d6; --card:#f7faff; --card-ink:#15294b; --card-dim:#5a6f95;
+  --blue:#4b8cff; --cyan:#53dcff; --green:#4fdf9c; --red:#ff6d88; --amber:#ffd166; --purple:#948fff;
+  --mono:ui-monospace,"SF Mono","Cascadia Code","D2Coding",Consolas,monospace;
+  --r-lg:26px; --r-md:16px; --r-sm:10px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  -webkit-font-smoothing:antialiased}
+section{min-height:100vh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;
+  padding:clamp(40px,6vh,70px) clamp(18px,6vw,80px);position:relative;overflow:hidden}
+section::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.5}
+section:nth-child(odd)::before{background:radial-gradient(55vw 55vh at 15% 20%,rgba(255,209,102,.10),transparent 60%)}
+section:nth-child(even)::before{background:radial-gradient(55vw 55vh at 85% 75%,rgba(83,220,255,.11),transparent 60%)}
+.wrap{width:min(1200px,100%);position:relative;z-index:1}
+
+.eyebrow{display:flex;align-items:center;gap:10px;margin-bottom:16px;font-size:13px;letter-spacing:.12em;color:var(--cyan)}
+.eyebrow .wk{font-family:var(--mono);background:rgba(83,220,255,.12);border:1px solid rgba(83,220,255,.35);
+  border-radius:999px;padding:4px 12px;font-weight:700;letter-spacing:.05em}
+.eyebrow .min{margin-left:auto;font-family:var(--mono);color:var(--ink-dim);letter-spacing:0;font-size:12px}
+h1{font-size:clamp(36px,6vw,72px);line-height:1.06;margin:0 0 20px;letter-spacing:-.035em;font-weight:800}
+h2{font-size:clamp(27px,4.2vw,48px);line-height:1.1;margin:0 0 20px;letter-spacing:-.03em;font-weight:800}
+h1 em,h2 em{font-style:normal;color:var(--cyan)}
+p{font-size:18px;line-height:1.7;color:#dfeaff;margin:.4em 0}
+.lead{font-size:clamp(20px,2.6vw,26px);max-width:920px;color:#eaf2ff}
+.dim{color:var(--ink-dim)}
+.mono{font-family:var(--mono)}
+
+button{border:0;border-radius:12px;background:#2d66c8;color:#fff;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,filter .15s}
+button:hover{filter:brightness(1.12)} button:active{transform:scale(.97)}
+button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.btn-ghost{background:rgba(255,255,255,.1);color:#dcebff;border:1px solid var(--line)}
+.btn-red{background:#b13b52}
+.btn-amber{background:#a97f2e}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(18px,3vw,30px)}
+.caption{margin-top:16px;display:flex;gap:10px;align-items:flex-start;font-size:16px;line-height:1.55;color:#cfe0ff;min-height:44px}
+.caption::before{content:"▸";color:var(--cyan);flex:0 0 auto;translate:0 1px}
+.caption.ok{color:#c9f5df}.caption.ok::before{content:"✓";color:var(--green)}
+.caption.bad{color:#ffd4dd}.caption.bad::before{content:"✕";color:var(--red)}
+.caption.warn{color:#ffedc2}.caption.warn::before{content:"⏸";color:var(--amber)}
+.keynote{font-size:13.5px;color:var(--ink-dim);line-height:1.65;margin:14px 0 0}
+.keynote b{color:#cfe0ff}
+@keyframes shake{0%,100%{margin-left:0}20%{margin-left:-7px}40%{margin-left:5px}60%{margin-left:-4px}80%{margin-left:2px}}
+
+/* ===== 심화 박스 ===== */
+details.deep{margin-top:16px;border:1px dashed rgba(148,143,255,.4);border-radius:var(--r-md);background:rgba(148,143,255,.06)}
+details.deep summary{cursor:pointer;padding:13px 16px;font-size:14px;font-weight:800;color:#cfc9ff;list-style:none;display:flex;gap:9px;align-items:center}
+details.deep summary::before{content:"⤵";font-family:var(--mono);transition:.25s}
+details.deep[open] summary::before{rotate:90deg}
+details.deep .body{padding:0 16px 16px;font-size:14.5px;line-height:1.75;color:#d3dcf5}
+details.deep .body b{color:var(--amber)}
+details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(255,255,255,.08);border-radius:6px;padding:1px 7px}
+
+/* ===== 퀴즈 ===== */
+.quiz{margin-top:18px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:14px 16px}
+.quiz .q{font-size:15px;color:#dcebff;font-weight:700;margin-bottom:10px;display:flex;gap:9px;align-items:center}
+.quiz .q::before{content:"?";width:22px;height:22px;border-radius:50%;background:var(--amber);color:#4a3400;display:grid;place-items:center;font-family:var(--mono);font-weight:800;font-size:13px;flex:0 0 auto}
+.qopts{display:flex;gap:8px;flex-wrap:wrap}
+.qopt{background:rgba(255,255,255,.09);border:1px solid var(--line);color:#dcebff;font-weight:600;font-size:14px}
+.qopt.sel{border-color:var(--cyan);background:rgba(83,220,255,.16)}
+.qopt.right{border-color:var(--green);background:rgba(79,223,156,.22);color:#d7f7e6}
+.qopt.wrong{border-color:var(--red);background:rgba(255,109,136,.18);color:#ffdbe2;opacity:.85}
+
+/* ===== HERO / 복습 ===== */
+.lastweek{display:inline-flex;align-items:center;gap:12px;margin:4px 0 22px;padding:11px 16px;border-radius:999px;
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-size:14px;color:var(--ink-dim)}
+.lastweek b{font-family:var(--mono);color:#cfe0ff}
+.formula{display:inline-flex;align-items:center;gap:12px;margin:8px 0;padding:16px 22px;border-radius:var(--r-md);
+  background:rgba(255,255,255,.05);border:1px solid var(--line);font-family:var(--mono);font-size:clamp(15px,2.2vw,22px);font-weight:700;flex-wrap:wrap}
+.formula .st{color:var(--ink-dim)} .formula .ar{color:var(--cyan)}
+.formula .hot{color:var(--amber);animation:pulse 2.6s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.agenda{display:grid;grid-template-columns:3fr 23fr 9fr 3fr;gap:6px;margin-top:34px;max-width:760px}
+.agenda>div{border-radius:var(--r-sm);padding:10px 12px;font-size:13px;line-height:1.4;border:1px solid var(--line)}
+.agenda b{display:block;font-family:var(--mono);font-size:15px}
+.ag1{background:rgba(159,180,214,.10)} .ag2{background:rgba(75,140,255,.16)}
+.ag3{background:rgba(148,143,255,.15)} .ag4{background:rgba(79,223,156,.14)}
+.recap3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
+.rc{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:16px;text-align:center}
+.rc .ic{font-size:26px;margin-bottom:6px}
+.rc b{display:block;font-size:15px;margin-bottom:4px}
+.rc p{font-size:13px;color:#4a5f86;margin:0;line-height:1.5}
+/* ===== 활동1 · 블록 채우기 + 샌드위치 ===== */
+.poolrow{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;min-height:56px}
+.txc{border-radius:11px;padding:10px 12px;font-family:var(--mono);font-size:12.5px;font-weight:800;background:#fffdf6;color:#2c3550;
+  box-shadow:0 8px 20px rgba(0,0,0,.3);transition:.45s;position:relative}
+.txc small{display:block;font-weight:600;color:#8a7f5c}
+.txc.mine{outline:2px solid var(--cyan)}
+.txc.bot{background:#ffe9d6;outline:2px dashed var(--red)}
+.txc.picked{opacity:.25;transform:scale(.9)}
+.blockbox{border:2px solid rgba(79,223,156,.5);border-radius:var(--r-md);padding:14px;min-height:74px;display:flex;gap:8px;flex-wrap:wrap;align-items:flex-start;background:rgba(79,223,156,.05)}
+.blockbox .bt{position:absolute;translate:0 -28px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:#9fe9c9}
+.blockwrap{position:relative;margin-top:26px}
+.ordn{position:absolute;top:-11px;right:-9px;min-width:22px;height:22px;border-radius:99px;background:var(--green);color:#04321c;
+  display:grid;place-items:center;font-size:12px;font-weight:800;opacity:0;transform:scale(.4);transition:.35s;padding:0 4px}
+.ordn.show{opacity:1;transform:scale(1)}
+
+/* ===== 신호등 ===== */
+.mm{max-width:760px;margin:0 auto;background:#1c1f2b;border-radius:16px;overflow:hidden;border:1px solid #333a4e;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.mmh{display:flex;align-items:center;gap:9px;padding:12px 16px;background:#252a3a;font-size:13.5px;color:#cfd6ea;font-weight:700}
+.mmb{padding:18px 16px;text-align:center}
+.mmb .amt{font-family:var(--mono);font-size:26px;font-weight:800;color:#fff;margin-bottom:4px}
+.mmb .toaddr{font-family:var(--mono);font-size:12px;color:#8b93ab;margin-bottom:16px}
+.stlight{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.stl{flex:1;max-width:150px;border-radius:11px;padding:10px 8px;font-size:12.5px;font-weight:800;background:#252a3a;color:#6b7288;transition:.4s;border:1px solid #333a4e}
+.stl small{display:block;font-family:var(--mono);font-weight:600;font-size:10.5px;margin-top:3px;color:#5d6478}
+.stl.on{background:#2a3550;color:#ffd166;border-color:#ffd16666}
+.stl.done{background:#1d3a2e;color:#7cf0bd;border-color:#4fdf9c66}
+.mmstat{font-family:var(--mono);font-size:13px;color:#9aa3bd;min-height:40px;line-height:1.6;white-space:nowrap}
+.mmstat b{color:#7cc4ff}
+.confbig{font-family:var(--mono);font-size:15px;color:#ffd166;font-weight:800}
+
+/* ===== reorg 실험실 ===== */
+.chainlab{display:flex;flex-direction:column;gap:12px}
+.branch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.branch .bl{font-family:var(--mono);font-size:11px;color:var(--ink-dim);min-width:74px}
+.blk{width:74px;height:52px;border-radius:10px;background:var(--card);color:var(--card-ink);display:grid;place-items:center;
+  font-family:var(--mono);font-size:12px;font-weight:800;transition:.45s;position:relative}
+.blk small{position:absolute;bottom:3px;font-size:9px;color:#8a9cbd;font-weight:600}
+.blk.mine{outline:3px solid var(--cyan)}
+.blk.new{background:#def7ea}
+.blk.orphan{opacity:.3;transform:translateY(8px) rotate(-4deg);outline-color:var(--red)}
+.blk.ghosted{border:2px dashed rgba(150,190,255,.4);background:transparent;color:#9fb4d6}
+.blk.pop{animation:popIn .5s}
+@keyframes popIn{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+
+/* ===== 컨펌 확률 ===== */
+.confgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:stretch}
+.confctl{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:18px}
+.confctl label{font-size:13.5px;font-weight:800;color:#3d5885;display:block;margin-bottom:8px}
+.confctl input[type=range]{width:100%}
+.confn{font-family:var(--mono);font-size:34px;font-weight:800;color:#15294b;text-align:center;margin:8px 0}
+.riskwrap{height:18px;background:#e6edf9;border-radius:99px;overflow:hidden;margin-top:10px}
+.riskbar{height:100%;border-radius:99px;background:linear-gradient(90deg,#ff6d88,#ffd166);transition:width .3s}
+.confformula{font-family:var(--mono);font-size:11.5px;color:#5a6f95;text-align:center;margin-top:9px;line-height:1.5}
+.confverdict{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
+  padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}
+.confverdict .t{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#c9d6f5}
+.cverdict{font-size:18px;font-weight:800;min-height:52px;line-height:1.5}
+.cverdict.hi{color:var(--red)} .cverdict.md{color:var(--amber)} .cverdict.lo{color:var(--green)}
+.exnote{font-size:12.5px;color:#9fb4d6;line-height:1.6}
+
+/* ===== finality 자물쇠 ===== */
+.fin{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:stretch}
+.epochbox{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:18px}
+.epochbox h4{margin:0 0 10px;font-size:15px}
+.epwrap{height:20px;background:#e6edf9;border-radius:99px;overflow:hidden;position:relative;margin-bottom:8px}
+.epbar{height:100%;border-radius:99px;background:linear-gradient(90deg,#53dcff,#4fdf9c);width:0;transition:width .2s linear}
+.eplbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:#8a9cbd}
+.vals{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.val{width:34px;height:34px;border-radius:9px;background:#eef3fc;display:grid;place-items:center;font-size:15px;transition:.3s}
+.val.yes{background:#def7ea;outline:2px solid var(--green)}
+.lockbox{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
+  padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center}
+.lockico{font-size:56px;transition:.4s;filter:grayscale(1);opacity:.5}
+.lockico.locked{filter:none;opacity:1;transform:scale(1.1)}
+.lockstat{font-family:var(--mono);font-size:13.5px;font-weight:800;color:#9aa3bd;min-height:40px;line-height:1.5}
+.lockstat.on{color:#7cf0bd}
+.lockstat.deny{color:#ffb9c8}
+
+/* ===== 두 개의 시계 ===== */
+.policy{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.policy th{font-family:var(--mono);font-size:11px;letter-spacing:.1em;color:var(--ink-dim);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+.policy td{padding:10px;border-bottom:1px solid rgba(150,190,255,.08);color:#dfeaff}
+.policy td:first-child{font-weight:700}
+.policy .why{color:var(--ink-dim);font-size:12.5px}
+.pol-chip{font-family:var(--mono);font-size:11.5px;border-radius:99px;padding:3px 10px;font-weight:800;white-space:nowrap}
+.pol-g{background:rgba(79,223,156,.15);color:#a9f0cd;border:1px solid rgba(79,223,156,.4)}
+.pol-y{background:rgba(255,209,102,.13);color:#ffe3a3;border:1px solid rgba(255,209,102,.4)}
+.pol-b{background:rgba(83,220,255,.13);color:#b5eeff;border:1px solid rgba(83,220,255,.4)}
+
+/* ===== 정리 ===== */
+.bigmap{display:flex;gap:6px;align-items:stretch;flex-wrap:wrap;margin-bottom:20px}
+.bm{flex:1 1 110px;background:var(--card);color:var(--card-ink);border-radius:var(--r-sm);padding:11px 9px;text-align:center;position:relative}
+.bm b{display:block;font-family:var(--mono);font-size:12.5px;margin-bottom:3px}
+.bm span{font-size:11px;color:#5a6f95;line-height:1.4;display:block}
+.bm::after{content:"→";position:absolute;right:-10px;top:50%;translate:0 -50%;color:var(--cyan);font-family:var(--mono);z-index:2}
+.bm:last-child::after{content:""}
+.bm.ghost{background:rgba(255,255,255,.06);color:#9fb4d6;border:1px dashed var(--line)}
+.bm.ghost b{color:#cfe0ff}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.key{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:20px 18px;text-align:center}
+.key .ic{font-size:32px;margin-bottom:8px}
+.key b{display:block;font-size:17px;margin-bottom:6px}
+.key .en{font-family:var(--mono);font-size:12px;color:#8a9cbd;letter-spacing:.1em;margin-bottom:8px}
+.key p{font-size:14px;color:#4a5f86;margin:0;line-height:1.55}
+.oneline{margin-top:22px;text-align:center;font-size:clamp(17px,2.2vw,22px);color:#eaf2ff;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-md);padding:16px 20px}
+.oneline b{color:var(--amber)}
+
+/* ===== 판단 게임 ===== */
+.jg{margin-top:36px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-md);padding:20px}
+.jg .lbl{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--ink-dim);margin-bottom:14px;display:flex;gap:10px}
+.jgscore{margin-left:auto;color:var(--cyan)}
+.jgitem{background:var(--card);color:var(--card-ink);border-radius:var(--r-sm);padding:13px 14px;margin-bottom:9px}
+.jgq{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.jgq .txt{font-size:14.5px;font-weight:600;color:#31507f;flex:1 1 260px;line-height:1.5}
+.jgbtns{display:flex;gap:6px;flex-wrap:wrap}
+.jgbtns button{padding:9px 12px;background:#eef3fc;color:#31507f;border:1px solid #d7e2f5;font-size:12.5px;font-weight:800}
+.jgbtns button.right{background:#def7ea;color:#116340;border-color:#8fe0b8}
+.jgbtns button.wrong{background:#ffe3e9;color:#8c2340;border-color:#f5a3b4}
+.jgexp{font-size:13px;color:#5a6f95;margin-top:8px;display:none;line-height:1.55}
+.jgexp.show{display:block}
+
+/* ===== 세 교시 레일 ===== */
+.rail3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;position:relative;margin-top:6px}
+.rail3::before{content:"";position:absolute;left:8%;right:8%;top:34px;height:3px;background:linear-gradient(90deg,#3a5d94,var(--cyan),#3a5d94);border-radius:99px}
+.stn{position:relative;padding:64px 14px 0;text-align:center}
+.stn::before{content:"";position:absolute;top:24px;left:50%;translate:-50% 0;width:22px;height:22px;border-radius:50%;background:var(--bg);border:4px solid #3a5d94}
+.stn.now::before{border-color:var(--cyan);box-shadow:0 0 18px rgba(83,220,255,.8)}
+.stn .t{font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--ink-dim)}
+.stn h4{margin:6px 0 6px;font-size:clamp(17px,2vw,21px);letter-spacing:-.01em}
+.stn.now h4{color:var(--cyan)}
+.stn p{font-size:14.5px;color:var(--ink-dim);margin:0;line-height:1.55}
+
+/* ===== 내 정리 ===== */
+.outgrid{display:grid;grid-template-columns:1fr;gap:20px;align-items:start}
+.flowform{display:grid;grid-template-columns:1fr;gap:10px}
+.fcell{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:14px;display:flex;flex-direction:column;gap:8px}
+.fcell label{font-size:13px;font-weight:800;color:#3d5885;display:flex;align-items:center;gap:6px}
+.fcell label i{font-style:normal;font-family:var(--mono);font-size:11px;background:#e9f0fc;border-radius:5px;padding:2px 6px}
+.fcell textarea{border:1px solid #cdd9ee;border-radius:9px;padding:10px;font:inherit;font-size:14.5px;min-height:76px;resize:vertical;color:#15294b}
+.fcell textarea:focus{outline:2px solid var(--blue)}
+
+/* ===== 고정 UI ===== */
+.progress{position:fixed;top:0;left:0;height:4px;width:0;background:linear-gradient(90deg,var(--blue),var(--cyan));z-index:99}
+.nav{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:99}
+.nav button{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.92);color:#173b68;padding:0;font-size:18px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(8px);background:#fff;color:#10213e;
+  padding:12px 20px;border-radius:11px;opacity:0;transition:.25s;z-index:120;font-weight:700;pointer-events:none}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media (max-width:920px){
+  .confgrid,.fin,.outgrid,.recap3,.keys{grid-template-columns:1fr}
+  .rail3{grid-template-columns:1fr;gap:18px}
+  .rail3::before{left:24px;right:auto;top:0;bottom:0;width:3px;height:auto;background:linear-gradient(180deg,#3a5d94,var(--cyan),#3a5d94)}
+  .stn{text-align:left;padding:0 0 0 56px}
+  .stn::before{top:2px;left:14px;translate:0 0}
+  .agenda{grid-template-columns:1fr 1fr}
+  .blk{width:60px;height:46px}
+}
+@media (max-width:680px){
+  .mmstat{white-space:normal}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+<style>
+.homelogo{position:fixed;top:12px;left:16px;z-index:100;opacity:.8;transition:opacity .2s;line-height:0}
+.homelogo:hover{opacity:1}
+.homelogo img{height:45px;display:block}
+@media (max-width:920px){.homelogo img{height:45px}}
+</style>
+</head>
+<body>
+<a class="homelogo" href="index.html" aria-label="허브로 돌아가기"><img src="assets/bay-logo-transparent.png" alt="BAY · Blockchain at Yonsei"></a>
+<div class="progress" id="progress"></div>
+<div class="toast" id="toast"></div>
+
+<div id="smooth-wrapper">
+<main id="smooth-content">
+<!-- 1 · 표지 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">W5</span> BAY 18기 온보딩 · 2교시 <span class="min">38 MIN</span></div>
+    <div class="lastweek">지난주에는 실행 결과와 두 개의 root가 어디에 기록되는지 살펴봤습니다. 이번 주에는 그 블록이 언제 확정되는지 확인합니다.</div>
+    <h1>내 거래는 언제<br><em>확정될까요?</em></h1>
+    <p class="lead">거래가 블록에 포함되었다고 바로 확정되는 것은 아닙니다. 이번 주에는 <b>포함(inclusion)</b>, <b>confirmations</b>, <b>확정(finality)</b>을 구분하고, 재정렬 가능성과 서비스별 대기 기준을 차례대로 살펴봅니다.</p>
+    <div class="formula">
+      <span class="st">후보 선발</span><span class="ar">→</span><span class="hot">포함</span><span class="ar">→</span>
+      <span class="st">confirmations</span><span class="ar">→</span><span class="hot">finality 🔒</span>
+    </div>
+    <div class="agenda">
+      <div class="ag1"><b>3'</b>지난주 내용을 복습합니다</div>
+      <div class="ag2"><b>23'</b>거래 선택과 포함과 재정렬과 확정을 살펴봅니다</div>
+      <div class="ag3"><b>9'</b>배운 내용과 앞뒤 교시를 연결합니다</div>
+      <div class="ag4"><b>3'</b>내 정리</div>
+    </div>
+  </div>
+</section>
+
+<!-- 2 · 복습 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">복습</span> 지난주 내용을 3분 동안 돌아봅니다 <span class="min">~3'</span></div>
+    <h2>4주차 내용을 <em>세 문장으로 정리해 보겠습니다</em></h2>
+    <div class="stage">
+      <div class="recap3">
+        <div class="rc"><div class="ic">🗄️</div><b>state</b><p>계정과 컨트랙트의 최신 상태를 저장하며 실행 결과에 따라 값이 바뀝니다.</p></div>
+        <div class="rc"><div class="ic">🧾</div><b>receipt와 log</b><p>receipt는 실행 결과를 담고, event log는 외부 서비스가 읽는 사건을 남깁니다.</p></div>
+        <div class="rc"><div class="ic">🔏</div><b>두 개의 root</b><p>stateRoot와 receiptsRoot가 블록 헤더에 기록되어 노드가 결과를 비교할 수 있습니다.</p></div>
+      </div>
+      <div class="quiz" id="qzr1">
+        <div class="q">메타마스크가 거래 성공을 표시하려면 무엇을 확인해야 할까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qzr1',0)">메타마스크가 자체 실행 기록을 만듭니다</button>
+          <button class="qopt" onclick="qpick('qzr1',1)">노드에서 받은 receipt의 status를 확인합니다</button>
+          <button class="qopt" onclick="qpick('qzr1',2)">이더스캔의 알림을 기다립니다</button>
+        </div>
+      </div>
+      <div class="quiz" id="qzr2">
+        <div class="q">실패했는데 수수료가 지불된 거래는 어느 단계에서 실패했을까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qzr2',0)">노드 검증을 통과하지 못했습니다</button>
+          <button class="qopt" onclick="qpick('qzr2',1)">블록에 포함된 뒤 실행 중에 revert되었습니다</button>
+          <button class="qopt" onclick="qpick('qzr2',2)">두 경우 모두 수수료를 지불합니다</button>
+        </div>
+      </div>
+      <div class="btnrow"><button class="btn-ghost" onclick="revealReview()">정답을 확인해 보세요</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · 활동1: 블록에 담기는 순서 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 1</span> 블록에 담기는 순서를 살펴봅니다 <span class="min">~4'</span></div>
+    <h2>블록을 구성하는 쪽은 <em>수익이 높은 조합을 찾습니다</em></h2>
+    <div class="stage">
+      <p class="dim" style="margin-top:0">먼저 공개 txpool의 거래를 tip만으로 정렬하는 단순한 예시를 살펴봅니다. 실제 이더리움에서는 블록 빌더나 제안자가 gas 한도와 nonce와 번들, 전체 MEV 수익까지 함께 고려합니다.</p>
+      <div class="poolrow" id="pool5"></div>
+      <div class="blockwrap">
+        <div class="blockbox" id="block5"><span class="bt">BLOCK #19,234,568 · 단순화한 블록 후보</span></div>
+      </div>
+      <div class="caption" id="oCap">먼저 tip만 기준으로 거래 순서를 비교해 보세요.</div>
+      <div class="btnrow">
+        <button onclick="fillBlock()">tip 순으로 담아 보세요</button>
+        <button class="btn-red" onclick="playSandwich()">샌드위치 거래를 확인해 보세요</button>
+        <button class="btn-ghost" onclick="resetFill()">처음부터 다시 보세요</button>
+      </div>
+      <p class="keynote">tip이 높으면 포함될 가능성이 커지지만 <b>모든 거래가 tip 순서대로 정렬되는 것은 아닙니다.</b> 블록을 구성하는 쪽은 priority fee와 MEV를 합친 전체 수익을 높이도록 거래와 번들의 포함 여부와 순서를 결정할 수 있습니다. 샌드위치는 이 순서 조정으로 스왑 전후의 가격 차이를 얻는 MEV 사례입니다.</p>
+      <details class="deep"><summary>시간이 남으면 샌드위치 거래를 줄이는 방법도 살펴보세요</summary>
+        <div class="body"><b>슬리피지 허용치</b>를 낮추면 체결 가격이 허용 범위를 벗어날 때 거래가 revert됩니다. 공개 txpool에 거래를 노출하지 않고 보호된 전송 경로를 이용하는 방법도 있습니다. 다만 이런 경로는 별도의 중개자와 인프라에 의존할 수 있습니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 4 · 활동2: 포함의 순간 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 2</span> 거래 상태를 세 단계로 살펴봅니다 <span class="min">~4'</span></div>
+    <h2>Pending과 Included와 <em>Finalized를 구분해 보겠습니다</em></h2>
+    <div class="stage">
+      <div class="mm">
+        <div class="mmh">🦊 지갑과 노드에서 확인하는 스왑 트랜잭션</div>
+        <div class="mmb">
+          <div class="amt">10 A → 18 B</div>
+          <div class="toaddr">to: DEX Router · nonce 7</div>
+          <div class="stlight">
+            <div class="stl" id="st0">⏳ Pending<small>txpool 대기</small></div>
+            <div class="stl" id="st1">📦 Included<small>블록 포함</small></div>
+            <div class="stl" id="st2">🔒 Finalized<small>노드의 확정 상태</small></div>
+          </div>
+          <div class="mmstat" id="mmStat">버튼을 눌러 거래 상태를 확인해 보세요.</div>
+        </div>
+      </div>
+      <div class="caption" id="iCap">거래 전송부터 프로토콜 확정까지의 상태를 순서대로 확인해 보세요.</div>
+      <div class="btnrow">
+        <button onclick="playInc()">세 단계를 재생해 보세요</button>
+        <button class="btn-ghost" onclick="resetInc()">처음부터 다시 보세요</button>
+      </div>
+      <p class="keynote">Pending은 txpool에서 기다리는 상태이고, Included는 블록에 포함되어 실행되고 receipt가 생성된 상태입니다. 일반적인 지갑은 receipt가 도착하면 거래를 성공 또는 실패로 표시합니다. <b>Finalized는 프로토콜의 별도 상태</b>이며 노드의 <code>finalized</code> 블록 태그나 이를 제공하는 탐색기에서 확인할 수 있습니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 5 · 활동3: reorg 실험실 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 3</span> 재정렬 과정을 살펴봅니다 <span class="min">~5'</span></div>
+    <h2>최근 블록은 <em>정식 체인에서 제외될 수 있습니다</em></h2>
+    <div class="stage">
+      <div class="quiz" id="qz1">
+        <div class="q">내 거래가 포함된 블록이 정식 체인에서 제외되면 거래는 어떻게 될까요?</div>
+        <div class="qopts">
+          <button class="qopt" onclick="qpick('qz1',0)">항상 영구적으로 사라집니다</button>
+          <button class="qopt" onclick="qpick('qz1',1)">여전히 유효하면 txpool로 돌아가 다시 포함될 수 있습니다</button>
+          <button class="qopt" onclick="qpick('qz1',2)">두 체인에서 자동으로 두 번 실행됩니다</button>
+        </div>
+      </div>
+      <div class="chainlab" style="margin-top:18px">
+        <div class="branch"><span class="bl">주 사슬</span><div id="mainrow" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+        <div class="branch"><span class="bl">경쟁 가지</span><div id="forkrow" style="display:flex;gap:8px;flex-wrap:wrap"></div></div>
+      </div>
+      <div class="caption" id="rCap">내 거래는 파란 테두리의 #101 블록에 포함되어 있습니다.</div>
+      <div class="btnrow">
+        <button class="btn-red" onclick="playReorg()">재정렬 과정을 확인해 보세요</button>
+        <button class="btn-ghost" onclick="resetReorg()">처음부터 다시 보세요</button>
+      </div>
+      <p class="keynote">서로 다른 블록이 같은 높이에 제안되거나 늦게 전달되면 노드는 포크 선택 규칙에 따라 정식 체인을 결정합니다. 제외된 블록의 거래가 <b>새 체인에서도 유효하면</b> txpool로 돌아가 다시 포함될 수 있습니다. 같은 nonce의 다른 거래가 이미 포함되었거나 거래가 더 이상 유효하지 않으면 다시 포함되지 않을 수도 있습니다.</p>
+      <details class="deep"><summary>시간이 남으면 재정렬과 이중지불의 관계도 살펴보세요</summary>
+        <div class="body">짧은 재정렬은 정상적인 네트워크 상황에서도 발생할 수 있습니다. 공격자가 충분한 영향력으로 입금 기록이 없는 체인을 정식 체인으로 만들 수 있다면 이미 사용한 자산을 다시 쓰는 이중지불을 시도할 수 있습니다. PoW 체인에서는 이를 흔히 51% 공격 사례로 설명합니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · 활동4: confirmations 계산 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 4</span> confirmations를 계산해 봅니다 <span class="min">~3'</span></div>
+    <h2>포함 블록을 1로 세고 <em>뒤에 이어진 블록을 더합니다</em></h2>
+    <div class="stage">
+      <div class="confgrid">
+        <div class="confctl">
+          <label>confirmations 수를 움직여 재정렬 가능성의 변화를 살펴보세요</label>
+          <input type="range" id="confSlider" min="1" max="32" value="1" oninput="confUpdate()">
+          <div class="confn" id="confN">1 컨펌</div>
+          <div class="riskwrap"><div class="riskbar" id="riskBar"></div></div>
+          <div class="eplbl" style="margin-top:6px"><span>재정렬 가능성이 큽니다</span><span>재정렬 가능성이 작아집니다</span></div>
+          <div class="confformula">confirmations = 현재 블록 높이 − 포함 블록 높이 + 1<br>위험 막대는 관계를 설명하기 위한 개념 모형이며 실제 확률값이 아닙니다.</div>
+        </div>
+        <div class="confverdict">
+          <div class="t">이 시점의 판단</div>
+          <div class="cverdict" id="cVerdict">계산 전입니다</div>
+          <div class="exnote" id="cNote"></div>
+        </div>
+      </div>
+      <p class="keynote">거래가 포함된 블록은 일반적으로 1 confirmation으로 셉니다. 뒤에 새 블록이 이어질 때마다 confirmations가 하나씩 늘어 재정렬 가능성이 작아집니다. 다만 confirmations는 <b>확정 자체가 아니라 깊이를 나타내는 지표</b>이며 서비스마다 필요한 수를 다르게 정합니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 · 활동5: finality 자물쇠 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 5</span> 이더리움의 finality를 살펴봅니다 <span class="min">~4'</span></div>
+    <h2>체크포인트 투표로 <em>명시적인 확정 상태를 만듭니다</em></h2>
+    <div class="stage">
+      <div class="fin">
+        <div class="epochbox">
+          <h4>지분 투표를 12칸으로 단순화한 예시입니다</h4>
+          <div class="epwrap"><div class="epbar" id="epBar"></div></div>
+          <div class="eplbl"><span>source checkpoint</span><span>target checkpoint</span><span>이전 checkpoint 확정</span></div>
+          <div class="vals" id="vals"></div>
+          <p class="dim" style="font-size:12.5px;margin-top:12px">전체 검증자 수가 아니라 <b>전체 지분의 2/3 이상</b>이 체크포인트 연결에 투표해야 합니다. 정상적인 상황에서는 보통 약 15분 안팎이 걸립니다.</p>
+        </div>
+        <div class="lockbox">
+          <div class="lockico" id="lockIco">🔒</div>
+          <div class="lockstat" id="lockStat">아직 확정되지 않았습니다</div>
+          <div class="btnrow" style="margin-top:0;justify-content:center">
+            <button onclick="playFin()">확정 과정을 재생해 보세요</button>
+            <button class="btn-red" onclick="tryReorgFin()">재정렬을 시도해 보세요</button>
+          </div>
+        </div>
+      </div>
+      <div class="caption" id="fCap">확정 과정을 재생한 뒤 재정렬을 시도해 보세요.</div>
+      <p class="keynote">이더리움의 finality는 체크포인트 사이에 전체 지분의 2/3 이상이 동의하는 연결이 형성될 때 성립합니다. 확정된 블록을 되돌리려면 합의가 깨져야 하며 공격자는 적어도 전체 예치 지분의 1/3을 잃을 위험을 감수해야 합니다. 이를 <b>경제적 확정성</b>이라고 합니다.</p>
+      <details class="deep"><summary>시간이 남으면 서비스가 finality 전에 거래를 처리하는 이유도 살펴보세요</summary>
+        <div class="body">모든 서비스가 finality까지 기다리면 사용자 경험이 느려집니다. 그래서 소액 결제는 포함 직후 처리할 수 있고, 거래소의 큰 입금이나 브릿지는 더 많은 confirmations 또는 finality를 기다릴 수 있습니다. 필요한 대기 시간은 기술적 상태와 손실 위험을 함께 고려해 정합니다.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- 8 · 활동6: 두 개의 시계 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">활동 6</span> 서비스별 대기 기준을 비교합니다 <span class="min">~3'</span></div>
+    <h2>같은 체인에서도 <em>필요한 기다림은 다릅니다</em></h2>
+    <div class="stage">
+      <table class="policy">
+        <tr><th>상황</th><th>예시 대기 기준</th><th>판단 이유</th></tr>
+        <tr><td>카페의 소액 결제</td><td><span class="pol-chip pol-g">포함 직후</span></td><td class="why">손실 가능 금액이 작아 짧게 기다릴 수 있습니다.</td></tr>
+        <tr><td>거래소 입금 반영</td><td><span class="pol-chip pol-y">서비스가 정한 confirmations</span></td><td class="why">체인과 자산과 금액에 따라 필요한 깊이가 달라집니다.</td></tr>
+        <tr><td>브릿지를 통한 체인 간 이동</td><td><span class="pol-chip pol-y">finality와 자체 검증</span></td><td class="why">원본 체인의 기록이 바뀐 뒤 반대편 자산이 남는 상황을 막아야 합니다.</td></tr>
+        <tr><td>NFT 민팅 결과 확인</td><td><span class="pol-chip pol-g">포함 후 몇 confirmations</span></td><td class="why">화면은 먼저 보여주되 중요한 후속 작업은 더 기다릴 수 있습니다.</td></tr>
+        <tr><td>은행 계좌로 법정화폐 출금</td><td><span class="pol-chip pol-b">체인 밖의 처리 시간</span></td><td class="why">블록체인 확정 뒤에도 은행의 처리 절차가 남습니다.</td></tr>
+      </table>
+      <div class="caption" id="tCap" style="margin-top:16px">체인의 상태와 서비스가 인정하는 상태는 서로 다를 수 있습니다.</div>
+      <p class="keynote">거래가 체인에 포함되었더라도 서비스가 요구하는 confirmations나 finality에 도달하지 않으면 입금이 대기 상태로 보일 수 있습니다. 탐색기에서 포함 블록과 confirmations를 확인하면 체인 처리와 서비스 정책을 구분하는 데 도움이 됩니다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · 정리 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">정리</span> 거래가 확정되는 과정을 정리합니다 <span class="min">~2'</span></div>
+    <h2>포함은 실행된 사건이고 <em>finality는 확정된 상태입니다</em></h2>
+    <div class="stage" style="margin-bottom:20px">
+      <div class="bigmap">
+        <div class="bm ghost"><b>txpool</b><span>포함되기를 기다립니다</span></div>
+        <div class="bm"><b>블록 구성</b><span>수익과 제약을 함께 고려합니다</span></div>
+        <div class="bm"><b>inclusion</b><span>실행 뒤 receipt가 생성됩니다</span></div>
+        <div class="bm"><b>confirmations</b><span>포함 블록부터 깊이를 셉니다</span></div>
+        <div class="bm"><b>finality</b><span>지분 2/3의 체크포인트 투표가 필요합니다</span></div>
+        <div class="bm ghost"><b>위험과 회복</b><span>다음 주에 살펴봅니다</span></div>
+      </div>
+    </div>
+    <div class="keys">
+      <div class="key"><div class="ic">📦</div><div class="en">INCLUSION</div><b>블록에 포함되었습니다</b><p>거래가 실행되고 receipt가 생성되지만 최근 블록은 재정렬로 제외될 수 있습니다.</p></div>
+      <div class="key"><div class="ic">🧱</div><div class="en">CONFIRMATIONS</div><b>체인 안에서 깊어집니다</b><p>포함 블록을 1로 세며 뒤에 블록이 이어질수록 재정렬 가능성이 작아집니다.</p></div>
+      <div class="key"><div class="ic">🔒</div><div class="en">FINALITY</div><b>프로토콜에서 확정되었습니다</b><p>전체 지분의 2/3 이상이 체크포인트 연결에 투표해 명시적인 확정 상태를 만듭니다.</p></div>
+    </div>
+    <div class="oneline">거래 상태는 <b>대기, 포함, 깊이 증가, finality</b>의 순서로 달라집니다.</div>
+  </div>
+</section>
+
+<!-- 10 · 연결 + 판단 게임 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">연결</span> 세 교시에서 다루는 내용을 연결합니다 <span class="min">7'</span></div>
+    <h2>현실 자산에서도 <em>확정 시점을 정해야 합니다</em></h2>
+    <div class="rail3">
+      <div class="stn">
+        <div class="t">1교시 · 리서치</div>
+        <h4>RWA · STO · 스테이블코인</h4>
+        <p>전통 금융의 결제 완결성과 <b>체인의 확정 상태</b>가 만나는 지점을 살펴봅니다.</p>
+      </div>
+      <div class="stn now">
+        <div class="t">2교시 · 지금</div>
+        <h4>거래 포함과 Finality</h4>
+        <p>거래가 <b>언제 어떤 근거로 확정되는지</b> 살펴봅니다.</p>
+      </div>
+      <div class="stn">
+        <div class="t">3교시 · 개발</div>
+        <h4>블록 생성과 합의 경계</h4>
+        <p>제안과 투표와 확정이 <b>코드에서 어떻게 구분되는지</b> 확인합니다.</p>
+      </div>
+    </div>
+    <div class="jg">
+      <div class="lbl">각 상황에 맞는 대기 기준을 골라 보세요 <span class="jgscore" id="jgscore">0 / 6</span></div>
+      <div id="jglist"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 · 내 정리 -->
+<section>
+  <div class="wrap">
+    <div class="eyebrow"><span class="wk">내 정리</span> inclusion과 finality를 구분합니다</div>
+    <h2>inclusion과 finality의 <em>차이를 한 문장으로 적어 주세요</em></h2>
+    <p class="dim">다음 주에는 확정된 기록과 별개로 발생할 수 있는 보안 위험을 살펴봅니다.</p>
+    <div class="outgrid">
+      <div class="flowform">
+        <div class="fcell"><label><i>핵심</i>inclusion과 finality의 차이를 한 문장으로 적어 주세요</label><textarea id="o1" placeholder=""></textarea></div>
+        <div class="fcell"><label><i>선택</i>이번 주에 가장 헷갈렸던 내용을 적어 주세요</label><textarea id="o2" placeholder=""></textarea></div>
+        <div>
+          <div class="btnrow" style="margin-top:0">
+            <button onclick="submitForm()">구글폼으로 제출해 주세요</button>
+            <button class="btn-ghost" onclick="copyOutput()">작성 내용을 복사해 주세요</button>
+            <button class="btn-ghost" onclick="downloadOutput()">TXT로 백업해 주세요</button>
+          </div>
+          <p class="dim" style="font-size:13.5px;margin-top:10px">작성 내용은 이 브라우저에 자동 저장되어, 조립 페이지에서 나만의 “트랜잭션 생애주기 지도”로 합쳐집니다. 제출된 답 중 몇 개는 다음 주 도입 2분에서 소개됩니다.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div class="nav"><button onclick="go(-1)" aria-label="이전 슬라이드">↑</button><button onclick="go(1)" aria-label="다음 슬라이드">↓</button></div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollSmoother.min.js"></script>
+<script src="smooth-scroll.js"></script>
+<script src="config.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+function toast(t){const x=$('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1700)}
+function cap(el,text,mode){el.textContent=text;el.className='caption'+(mode?' '+mode:'')}
+
+/* ---- 퀴즈 ---- */
+const qzSel={};
+function qpick(id,i){
+  const el=$(id); if(el.dataset.done)return;
+  qzSel[id]=i;
+  [...el.querySelectorAll('.qopt')].forEach((b,k)=>b.className='qopt'+(k===i?' sel':''));
+}
+function qreveal(id,ans){
+  const el=$(id); if(el.dataset.done)return; el.dataset.done='1';
+  [...el.querySelectorAll('.qopt')].forEach((b,k)=>{
+    if(k===ans)b.className='qopt right';
+    else if(qzSel[id]===k)b.className='qopt wrong';
+    else b.className='qopt';
+  });
+}
+function qreset(id){
+  const el=$(id); delete el.dataset.done; delete qzSel[id];
+  [...el.querySelectorAll('.qopt')].forEach(b=>b.className='qopt');
+}
+function revealReview(){qreveal('qzr1',1);qreveal('qzr2',1)}
+
+/* ---- 활동1 · 블록 채우기 ---- */
+const POOL5=[
+  {n:'봇A',tip:9,cls:''},{n:'나 · 스왑',tip:2,cls:'mine'},{n:'계정C',tip:5,cls:''},
+  {n:'계정D',tip:1,cls:''},{n:'계정E',tip:7,cls:''},
+];
+let fillBusy=false;
+function drawPool5(list){
+  $('pool5').innerHTML=list.map((t,i)=>`<div class="txc ${t.cls}" id="tx5_${i}">${t.n}<small>tip ${t.tip}</small></div>`).join('');
+}
+function resetFill(){
+  fillBusy=false;
+  drawPool5(POOL5);
+  $('block5').innerHTML='<span class="bt">BLOCK #19,234,568 · 단순화한 블록 후보</span>';
+  cap($('oCap'),'먼저 tip만 기준으로 거래 순서를 비교해 보세요.');
+}
+async function fillBlock(){
+  if(fillBusy)return; resetFill(); fillBusy=true;
+  cap($('oCap'),'이 예시에서는 gas 한 단위당 tip이 높은 거래부터 선택합니다.');
+  const order=POOL5.map((t,i)=>({...t,i})).sort((a,b)=>b.tip-a.tip);
+  let rank=1;
+  for(const t of order){
+    await wait(650); if(!fillBusy)return;
+    const src=$('tx5_'+t.i); if(src)src.classList.add('picked');
+    const chip=document.createElement('div');
+    chip.className='txc '+t.cls;
+    chip.innerHTML=`${t.n}<small>tip ${t.tip}</small><span class="ordn show">${rank}</span>`;
+    $('block5').appendChild(chip);
+    if(t.cls==='mine')cap($('oCap'),`내 스왑의 tip은 2이므로 이 단순화한 예시에서 ${rank}번째로 선택됩니다.`,'warn');
+    rank++;
+  }
+  await wait(400); if(!fillBusy)return;
+  cap($('oCap'),'tip 기준 정렬을 확인했습니다. 실제 블록 구성은 nonce와 gas 한도와 번들, 전체 수익을 함께 고려하므로 이 순서와 다를 수 있습니다.','ok');
+  fillBusy=false;
+}
+async function playSandwich(){
+  if(fillBusy)return; resetFill(); fillBusy=true;
+  cap($('oCap'),'봇이 공개 txpool에서 내 스왑을 발견했습니다.');
+  await wait(900); if(!fillBusy)return;
+  $('block5').innerHTML='<span class="bt">BLOCK #19,234,568 · 샌드위치 거래 예시</span>';
+  const steps=[
+    ['봇 · 먼저 매수','tip 11','bot','① 봇의 매수가 내 거래보다 먼저 실행되어 가격이 올라갑니다.'],
+    ['나 · 스왑','tip 2','mine','② 내 스왑이 바뀐 가격에 체결되어 예상보다 적은 토큰을 받습니다.'],
+    ['봇 · 다시 매도','tip 10','bot','③ 봇이 내 거래 뒤에서 매도해 가격 차이만큼 이익을 얻습니다.'],
+  ];
+  for(const [n,t,cls,msg] of steps){
+    const chip=document.createElement('div');
+    chip.className='txc '+cls;
+    chip.innerHTML=`${n}<small>${t}</small>`;
+    $('block5').appendChild(chip);
+    cap($('oCap'),msg,cls==='mine'?'bad':undefined);
+    await wait(1250); if(!fillBusy)return;
+  }
+  cap($('oCap'),'거래 순서를 조정해 얻은 이익이 MEV에 포함됩니다. 슬리피지 제한이나 보호된 전송 경로로 위험을 줄일 수 있습니다.','bad');
+  fillBusy=false;
+}
+
+/* ---- 활동2 · 신호등 ---- */
+let incBusy=false;
+function resetInc(){
+  incBusy=false;
+  ['st0','st1','st2'].forEach(i=>$(i).className='stl');
+  $('mmStat').innerHTML='버튼을 눌러 거래 상태를 확인해 보세요.';
+  cap($('iCap'),'거래 전송부터 프로토콜 확정까지의 상태를 순서대로 확인해 보세요.');
+}
+async function playInc(){
+  if(incBusy)return; resetInc(); incBusy=true;
+  $('st0').classList.add('on');
+  $('mmStat').innerHTML='txpool 대기 중 · <b>eth_getTransactionReceipt</b> → null';
+  cap($('iCap'),'① Pending 상태입니다. 아직 블록에 포함되지 않아 receipt가 없습니다.');
+  await wait(1600); if(!incBusy)return;
+  $('st0').className='stl done'; $('st1').classList.add('on');
+  $('mmStat').innerHTML='블록 #19,234,568 포함 · status 0x1 · <span class="confbig" id="confCnt">1 confirmation</span>';
+  cap($('iCap'),'② Included 상태입니다. 거래가 실행되어 receipt가 생성되었고 포함 블록을 1 confirmation으로 셉니다.');
+  for(let c=2;c<=6;c++){
+    await wait(700); if(!incBusy)return;
+    const el=$('confCnt'); if(el)el.textContent=c+' confirmations';
+  }
+  await wait(500); if(!incBusy)return;
+  $('st1').className='stl done'; $('st2').classList.add('done');
+  $('mmStat').innerHTML='전체 지분 2/3 이상 투표 · <b>Finalized 🔒</b>';
+  cap($('iCap'),'③ Finalized 상태입니다. 정상적인 상황에서는 보통 약 15분 안팎이 걸리며, 지갑의 성공 표시와는 구분해야 합니다.','ok');
+  incBusy=false;
+}
+
+/* ---- 활동3 · reorg ---- */
+let roBusy=false;
+function drawChains(){
+  $('mainrow').innerHTML=`
+    <div class="blk">#99</div><div class="blk">#100</div>
+    <div class="blk mine" id="myBlk">#101<small>내 tx</small></div>`;
+  $('forkrow').innerHTML='';
+}
+function resetReorg(){
+  roBusy=false; drawChains(); qreset('qz1');
+  cap($('rCap'),'내 거래는 파란 테두리의 #101 블록에 포함되어 있습니다.');
+}
+async function playReorg(){
+  if(roBusy)return; resetReorg(); roBusy=true;
+  cap($('rCap'),'다른 제안자도 같은 높이에 #101′ 블록을 제안해 두 가지 체인 후보가 생겼습니다.');
+  await wait(800); if(!roBusy)return;
+  $('forkrow').innerHTML='<div class="blk ghosted">…</div><div class="blk new pop">#101′</div>';
+  await wait(1300); if(!roBusy)return;
+  $('forkrow').innerHTML+='<div class="blk new pop">#102′</div>';
+  cap($('rCap'),'경쟁 체인에 더 많은 지분의 투표가 모였습니다. 노드는 포크 선택 규칙에 따라 경쟁 체인을 선택합니다.','warn');
+  await wait(1300); if(!roBusy)return;
+  $('myBlk').classList.add('orphan');
+  cap($('rCap'),'기존 #101 블록이 정식 체인에서 제외되었습니다. 거래가 다시 포함될 수 있는지 확인합니다.','bad');
+  await wait(1400); if(!roBusy)return;
+  qreveal('qz1',1);
+  $('forkrow').innerHTML+='<div class="blk new pop mine">#103′<small>내 tx</small></div>';
+  cap($('rCap'),'이 예시에서는 거래가 여전히 유효해 txpool로 돌아간 뒤 #103′에 다시 포함되었습니다. 항상 다시 포함된다는 뜻은 아닙니다.','ok');
+  roBusy=false;
+}
+
+/* ---- 활동4 · 컨펌 확률 ---- */
+function confUpdate(){
+  const n=+$('confSlider').value;
+  $('confN').textContent=n+' 컨펌';
+  const risk=Math.max(4,100*Math.pow(.88,n-1));
+  $('riskBar').style.width=risk+'%';
+  const v=$('cVerdict'), note=$('cNote');
+  if(n===1){v.textContent='포함된 직후입니다';v.className='cverdict hi';note.textContent='receipt는 생성되었지만 최근 블록이라 재정렬 가능성을 고려해야 합니다.';}
+  else if(n<6){v.textContent='뒤에 몇 개의 블록이 이어졌습니다';v.className='cverdict md';note.textContent='재정렬 가능성은 작아졌지만 서비스 정책에 따라 더 기다릴 수 있습니다.';}
+  else if(n<20){v.textContent='체인 안에서 더 깊어졌습니다';v.className='cverdict md';note.textContent='어떤 시점에 인정할지는 체인과 자산과 거래 규모에 따라 다릅니다.';}
+  else{v.textContent='재정렬 가능성이 더 작아졌습니다';v.className='cverdict lo';note.textContent='confirmations가 많아도 finality 여부는 체크포인트 투표로 별도로 확인합니다.';}
+}
+
+/* ---- 활동5 · finality ---- */
+let finBusy=false,finLocked=false;
+function drawVals(k){
+  $('vals').innerHTML=Array.from({length:12},(_,i)=>`<div class="val ${i<k?'yes':''}">🗳️</div>`).join('');
+}
+function resetFin(){
+  finBusy=false; finLocked=false;
+  $('epBar').style.width='0%'; drawVals(0);
+  $('lockIco').className='lockico';
+  $('lockStat').textContent='아직 확정되지 않았습니다'; $('lockStat').className='lockstat';
+  cap($('fCap'),'확정 과정을 재생한 뒤 재정렬을 시도해 보세요.');
+}
+async function playFin(){
+  if(finBusy)return; resetFin(); finBusy=true;
+  cap($('fCap'),'검증자들이 source와 target 체크포인트의 연결에 지분 가중 투표를 보냅니다.');
+  for(let k=0;k<=8;k++){
+    $('epBar').style.width=(k/8*100)+'%';
+    drawVals(k);
+    await wait(320); if(!finBusy)return;
+  }
+  finLocked=true;
+  $('lockIco').classList.add('locked');
+  $('lockStat').textContent='FINALIZED 🔒 · 지분 2/3 기준을 충족했습니다'; $('lockStat').className='lockstat on';
+  cap($('fCap'),'12칸 중 8칸에 해당하는 지분의 투표가 모였습니다. 실제 네트워크에서는 체크포인트 연결이 성립하면 이전 체크포인트가 finalized 상태가 됩니다.','ok');
+  finBusy=false;
+}
+function tryReorgFin(){
+  if(!finLocked){
+    $('lockStat').textContent='아직 확정 전이므로 재정렬 가능성이 남아 있습니다'; $('lockStat').className='lockstat deny';
+    cap($('fCap'),'확정 전에는 활동 3에서 본 것처럼 뒤집힐 수 있습니다. 먼저 확정 과정을 재생해 보세요.','warn');
+    return;
+  }
+  $('lockStat').textContent='확정된 블록을 되돌리려면 합의 실패가 필요합니다'; $('lockStat').className='lockstat deny';
+  cap($('fCap'),'확정된 블록을 되돌리려는 상충 투표에는 적어도 전체 예치 지분의 1/3이 관여해야 하며 해당 지분은 큰 손실과 슬래싱 위험을 감수합니다.','bad');
+}
+
+/* ---- 판단 게임 ---- */
+const JG=[
+  ['카페에서 소액을 결제했습니다. 언제 상품을 제공할 수 있을까요?','포함 직후','손실 가능 금액이 작다면 포함 직후 처리하는 정책을 선택할 수 있습니다.'],
+  ['거래소에 큰 금액을 입금했습니다. 언제 잔액에 반영할까요?','서비스 기준 충족 후','거래소는 체인과 자산과 금액에 맞는 confirmations 기준을 정합니다.'],
+  ['브릿지로 자산을 다른 체인에 옮깁니다. 반대편 자산은 언제 발행할까요?','finality 이후','원본 체인의 기록이 바뀐 뒤 반대편 자산만 남는 상황을 막기 위해 보수적으로 기다립니다.'],
+  ['NFT 민팅 성공 화면을 확인했습니다. 중요한 후속 작업은 언제 진행할까요?','몇 confirmations 후','화면은 먼저 보여줄 수 있지만 소유권을 전제로 한 중요한 작업은 더 기다릴 수 있습니다.'],
+  ['큰 금액의 토큰화 자산 소유권을 이전합니다. 언제 확정으로 인정할까요?','finality 이후','손실 규모가 크다면 confirmations보다 명시적인 finality를 기준으로 삼을 수 있습니다.'],
+  ['거래소에서 은행 계좌로 원화를 출금합니다. 체인 확정 뒤 무엇을 더 기다릴까요?','체인 밖 처리','블록체인 처리 뒤에도 은행과 결제망의 절차가 남습니다.'],
+];
+const JGOPTS=['포함 직후','몇 confirmations 후','서비스 기준 충족 후','finality 이후','체인 밖 처리'];
+let jgDone=0,jgRight=0;
+function jgRender(){
+  jgDone=0; jgRight=0; $('jgscore').textContent='0 / 6';
+  $('jglist').innerHTML=JG.map((q,i)=>`
+    <div class="jgitem" id="jgi${i}">
+      <div class="jgq">
+        <span class="txt">${i+1}. ${q[0]}</span>
+        <span class="jgbtns">${JGOPTS.map(o=>`<button onclick="jgPick(${i},'${o}',this)">${o}</button>`).join('')}</span>
+      </div>
+      <div class="jgexp" id="jge${i}"></div>
+    </div>`).join('');
+}
+function jgPick(i,val,btn){
+  const item=$('jgi'+i); if(item.dataset.done)return; item.dataset.done='1';
+  const correct=JG[i][1];
+  item.querySelectorAll('.jgbtns button').forEach(b=>{
+    if(b.textContent===correct)b.classList.add('right');
+    else if(b===btn)b.classList.add('wrong');
+  });
+  if(val===correct)jgRight++;
+  jgDone++; $('jgscore').textContent=jgRight+' / 6';
+  const e=$('jge'+i);
+  e.textContent=(val===correct?'알맞게 판단했습니다. ':'이 예시의 기준은 “'+correct+'”입니다. ')+JG[i][2];
+  e.classList.add('show');
+  if(jgDone===6)toast('여섯 상황을 모두 확인했습니다.');
+}
+
+/* ---- 저장·제출 ---- */
+const WEEK=5, LSKEY='bay18.w'+WEEK;
+function buildOutput(){
+  return `[BAY18-W5] 거래 포함과 Finality\ninclusion vs finality: ${$('o1').value}\n헷갈린 것: ${$('o2').value}`;
+}
+function saveLocal(){
+  try{localStorage.setItem(LSKEY,JSON.stringify({
+    f:{o1:$('o1').value,o2:$('o2').value},
+    text:buildOutput(),ts:Date.now()
+  }))}catch(e){}
+}
+function restoreLocal(){
+  try{const d=JSON.parse(localStorage.getItem(LSKEY)||'null');
+    if(d&&d.f)['o1','o2'].forEach(k=>{if(d.f[k])$(k).value=d.f[k]});
+  }catch(e){}
+}
+function markSubmitted(){
+  try{const d=JSON.parse(localStorage.getItem(LSKEY)||'{}');d.sub=1;localStorage.setItem(LSKEY,JSON.stringify(d))}catch(e){}
+}
+function doCopy(text){
+  return navigator.clipboard.writeText(text).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);
+    ta.select();document.execCommand('copy');ta.remove();
+  });
+}
+async function copyOutput(){
+  saveLocal(); await doCopy(buildOutput());
+  toast('복사했습니다. 제출할 곳에 붙여 넣어 주세요.');
+}
+async function submitForm(){
+  saveLocal();
+  const c=window.BAY18_CONFIG||{};
+  if(!c.formAction||!c.fields||!c.fields.output){
+    await doCopy(buildOutput());
+    markSubmitted();
+    toast('구글폼 설정 전이라 작성 내용을 복사했습니다. 제출할 곳에 붙여 넣어 주세요.');
+    return;
+  }
+  const p=new URLSearchParams({usp:'pp_url'});
+  const name=localStorage.getItem('bay18.name')||'';
+  const member=localStorage.getItem('bay18.member')||'';
+  if(c.fields.week)p.set(c.fields.week,'W'+WEEK);
+  if(c.fields.term&&c.term)p.set(c.fields.term,c.term);
+  if(c.fields.member&&member)p.set(c.fields.member,member);
+  if(c.fields.name&&name)p.set(c.fields.name,name);
+  p.set(c.fields.output,buildOutput());
+  window.open(c.formAction+'?'+p.toString(),'_blank');
+  markSubmitted();
+  toast('구글폼이 열렸습니다. 폼에서 제출 버튼을 눌러 주세요.');
+}
+function downloadOutput(){
+  saveLocal();
+  const blob=new Blob([buildOutput()+'\n'],{type:'text/plain;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='BAY_5주차_산출물.txt';a.click();URL.revokeObjectURL(url);
+  toast('저장했습니다.');
+}
+['o1','o2'].forEach(k=>$(k).addEventListener('input',saveLocal));
+
+/* ---- 네비게이션 ---- */
+const secs=[...document.querySelectorAll('section')];
+function cur(){let bi=0,bd=1e9;secs.forEach((s,i)=>{const d=Math.abs(s.getBoundingClientRect().top);if(d<bd){bd=d;bi=i}});return bi}
+function go(d){bay18ScrollTo(secs[Math.max(0,Math.min(secs.length-1,cur()+d))])}
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||e.target.isContentEditable)return;
+  if(['ArrowDown','PageDown',' '].includes(e.key)){e.preventDefault();go(1)}
+  if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
+});
+addEventListener('scroll',()=>{$('progress').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'});
+resetFill(); resetInc(); resetReorg(); confUpdate(); resetFin(); jgRender(); restoreLocal();
+</script>
+</body>
+</html>
