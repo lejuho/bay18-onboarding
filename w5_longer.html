@@ -148,6 +148,8 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 .confformula{font-family:var(--mono);font-size:11.5px;color:#5a6f95;text-align:center;margin-top:9px;line-height:1.5}
 .finalitynote{margin-top:14px;padding:12px 14px;border:1px solid rgba(148,143,255,.4);border-radius:var(--r-sm);background:rgba(148,143,255,.08);font-size:13px;line-height:1.6;color:#d3dcf5}
 .finalitynote b{color:#cfc9ff}
+.bridgecallout{margin-top:14px;padding:13px 15px;border:1px solid rgba(83,220,255,.38);border-radius:var(--r-sm);background:rgba(83,220,255,.08);font-size:13.5px;line-height:1.65;color:#dceaff}
+.bridgecallout b{color:#8ceaff}
 .confverdict{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
   padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}
 .confverdict .t{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#c9d6f5}
@@ -159,6 +161,29 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 .fin{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:stretch}
 .epochbox{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:18px}
 .epochbox h4{margin:0 0 10px;font-size:15px}
+.epochhint{font-size:12px;color:#5a6f95;line-height:1.55;margin:0 0 12px}
+.votesteps{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:12px}
+.votesteps button{padding:8px 6px;border-radius:8px;background:#eef3fc;color:#5a6f95;border:1px solid #d7e2f5;font-size:11px;line-height:1.35}
+.votesteps button.active{background:#dbe9ff;color:#174e91;border-color:#72a8ed;box-shadow:0 0 0 2px rgba(75,140,255,.12)}
+.votesteps button.done{background:#def7ea;color:#116340;border-color:#8fe0b8}
+.votephase{display:none;min-height:188px;border:1px solid #d7e2f5;border-radius:12px;background:#f7f9fd;padding:13px}
+.votephase.show{display:block;animation:fadeUp .35s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.phasehead{font-size:13px;font-weight:800;color:#31507f;margin-bottom:10px}
+.attcards{display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.attcard{border:1px solid #d7e2f5;border-radius:9px;background:#fff;padding:8px;font-family:var(--mono);font-size:9.5px;line-height:1.6;color:#5a6f95}
+.attcard b{display:block;font-size:11px;color:#244d85;margin-bottom:2px}
+.attcard .pair{color:#138054;font-weight:800}
+.packetmove{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;min-height:120px}
+.minivotes{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}
+.minivote{border-radius:7px;background:#fff;border:1px solid #d7e2f5;padding:7px;text-align:center;font-size:16px}
+.moveArrow{font-family:var(--mono);font-size:24px;color:#4b8cff}
+.aggregate,.proposedblock{border:2px solid #72a8ed;border-radius:11px;background:#eaf2ff;padding:12px;text-align:center;color:#31507f}
+.aggregate b,.proposedblock b{display:block;font-family:var(--mono);font-size:12px;margin-bottom:5px}
+.aggregate span,.proposedblock span{display:block;font-size:11px;line-height:1.5}
+.blockinclude{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;min-height:120px}
+.nodecalc{display:flex;justify-content:center;gap:7px;margin:5px 0 10px;flex-wrap:wrap}
+.nodecalc span{border-radius:99px;background:#dbe9ff;color:#31507f;padding:5px 9px;font-family:var(--mono);font-size:10px;font-weight:800}
 .eplbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:#8a9cbd}
 .ffgflow{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:10px;align-items:center;margin-top:14px}
 .checkpoint{border:1px solid #cdd9ee;border-radius:12px;background:#eef3fc;padding:13px 10px;text-align:center;transition:.35s}
@@ -275,6 +300,9 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
   .mmstat{white-space:normal}
   .ffgflow{grid-template-columns:1fr}
   .linkarrow{rotate:90deg}
+  .votesteps{grid-template-columns:1fr 1fr}
+  .packetmove,.blockinclude{grid-template-columns:1fr}
+  .moveArrow{rotate:90deg;text-align:center}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
@@ -425,6 +453,7 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
         <button class="btn-ghost" onclick="resetReorg()">처음부터 다시 보세요</button>
       </div>
       <p class="keynote">서로 다른 블록이 같은 높이에 제안되거나 늦게 전달되면 노드는 포크 선택 규칙에 따라 정식 체인을 결정합니다. 제외된 블록의 거래가 <b>새 체인에서도 유효하면</b> txpool로 돌아가 다시 포함될 수 있습니다. 같은 nonce의 다른 거래가 이미 포함되었거나 거래가 더 이상 유효하지 않으면 다시 포함되지 않을 수도 있습니다.</p>
+      <div class="bridgecallout"><b>다음 활동과 연결해 보세요.</b> confirmations가 늘어나면 거래가 체인 안에서 더 깊어져 재정렬 가능성은 작아집니다. 하지만 confirmations가 높더라도 아직 Finalized가 아니라면 재정렬 가능성은 남아 있습니다. 공격 상황에서 입금 기록이 빠진 체인이 선택되면 이미 승인했던 입금이 사라져 이중지불 위험으로 이어질 수도 있습니다.</div>
       <details class="deep"><summary>시간이 남으면 재정렬과 이중지불의 관계도 살펴보세요</summary>
         <div class="body">짧은 재정렬은 정상적인 네트워크 상황에서도 발생할 수 있습니다. 공격자가 충분한 영향력으로 입금 기록이 없는 체인을 정식 체인으로 만들 수 있다면 이미 사용한 자산을 다시 쓰는 이중지불을 시도할 수 있습니다. PoW 체인에서는 이를 흔히 51% 공격 사례로 설명합니다.</div>
       </details>
@@ -467,26 +496,49 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
     <div class="stage">
       <div class="fin">
         <div class="epochbox">
-          <h4>Source에서 Target으로 이어지는 연결에 투표합니다</h4>
-          <div class="ffgflow">
-            <div class="checkpoint" id="sourceCp">
-              <small>SOURCE CHECKPOINT</small>
-              <b>Epoch 101</b>
-              <span id="sourceState">Justified</span>
-            </div>
-            <div class="ffglink">
-              <div class="lt">Source → Target 연결에 대한<br>지분 가중 투표</div>
-              <div class="vals" id="vals"></div>
-              <div class="votecount" id="voteCount">지분 0 / 12</div>
-              <div class="linkarrow">→</div>
-            </div>
-            <div class="checkpoint" id="targetCp">
-              <small>TARGET CHECKPOINT</small>
-              <b>Epoch 102</b>
-              <span id="targetState">투표 대상</span>
+          <h4>투표가 만들어져 체크포인트 상태가 바뀌는 과정을 살펴봅니다</h4>
+          <p class="epochhint">한 epoch의 여러 slot에서 일어나는 과정을 네 단계로 줄여 나타냈습니다. 검증자는 쌍을 임의로 고르지 않고 자신이 보는 체인 상태에서 Head와 Source와 Target을 계산합니다.</p>
+          <div class="votesteps">
+            <button id="finStep1" onclick="showFinStep(1)">1. 투표 생성</button>
+            <button id="finStep2" onclick="showFinStep(2)">2. 같은 내용 집계</button>
+            <button id="finStep3" onclick="showFinStep(3)">3. 블록에 포함</button>
+            <button id="finStep4" onclick="showFinStep(4)">4. 지분 계산</button>
+          </div>
+          <div class="votephase" id="finPhase1">
+            <div class="phasehead">위원회 검증자들이 attestation을 만들고 서명해 전파합니다</div>
+            <div class="attcards">
+              <div class="attcard"><b>검증자 A</b>Head #105<br><span class="pair">Source E101 → Target E102</span></div>
+              <div class="attcard"><b>검증자 B</b>Head #105<br><span class="pair">Source E101 → Target E102</span></div>
+              <div class="attcard"><b>검증자 C</b>Head #105<br><span class="pair">Source E101 → Target E102</span></div>
+              <div class="attcard"><b>검증자 D</b>Head #105<br><span class="pair">Source E101 → Target E102</span></div>
             </div>
           </div>
-          <p class="dim" style="font-size:12.5px;margin-top:12px">12칸은 검증자 12명이 아니라 <b>전체 활성 지분을 단순화한 단위</b>입니다. 같은 Source → Target 연결에 전체 지분의 2/3 이상이 투표해야 합니다.</p>
+          <div class="votephase" id="finPhase2">
+            <div class="phasehead">선정된 집계자가 내용이 같은 서명을 하나로 묶습니다</div>
+            <div class="packetmove">
+              <div class="minivotes"><div class="minivote">🗳️ A</div><div class="minivote">🗳️ B</div><div class="minivote">🗳️ C</div><div class="minivote">🗳️ D</div></div>
+              <div class="moveArrow">→</div>
+              <div class="aggregate"><b>집계된 attestation</b><span>참여 비트 1111</span><span>BLS 집계 서명 1개</span></div>
+            </div>
+          </div>
+          <div class="votephase" id="finPhase3">
+            <div class="phasehead">다음 slot의 블록 제안자가 집계된 투표를 블록에 포함합니다</div>
+            <div class="blockinclude">
+              <div class="aggregate"><b>집계된 attestation</b><span>E101 → E102</span></div>
+              <div class="moveArrow">→</div>
+              <div class="proposedblock"><b>BLOCK #106</b><span>transactions</span><span>aggregate attestations</span></div>
+            </div>
+          </div>
+          <div class="votephase" id="finPhase4">
+            <div class="phasehead">블록을 받은 모든 노드가 같은 규칙으로 지분을 계산합니다</div>
+            <div class="nodecalc"><span>노드 1 계산</span><span>노드 2 계산</span><span>노드 3 계산</span></div>
+            <div class="ffgflow">
+              <div class="checkpoint" id="sourceCp"><small>SOURCE CHECKPOINT</small><b>Epoch 101</b><span id="sourceState">Justified</span></div>
+              <div class="ffglink"><div class="lt">Source → Target 지분 가중 투표</div><div class="vals" id="vals"></div><div class="votecount" id="voteCount">지분 0 / 12</div><div class="linkarrow">→</div></div>
+              <div class="checkpoint" id="targetCp"><small>TARGET CHECKPOINT</small><b>Epoch 102</b><span id="targetState">투표 대상</span></div>
+            </div>
+          </div>
+          <p class="dim" style="font-size:12.5px;margin-top:12px">집계자는 서명을 묶고 블록 제안자는 유효한 투표를 포함합니다. <b>결과를 고르는 주체는 따로 없습니다.</b> 모든 노드가 포함된 투표의 유효 지분을 계산합니다. 12칸은 검증자 수가 아니라 전체 활성 지분을 단순화한 단위입니다.</p>
         </div>
         <div class="lockbox">
           <div class="lockico" id="lockIco">🔒</div>
@@ -496,7 +548,7 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
           </div>
           <div class="lockstat" id="lockStat">아직 확정되지 않았습니다</div>
           <div class="btnrow" style="margin-top:0;justify-content:center">
-            <button onclick="playFin()">확정 과정을 재생해 보세요</button>
+            <button onclick="playFin()">네 단계를 이어서 보세요</button>
             <button class="btn-red" onclick="tryReorgFin()">재정렬을 시도해 보세요</button>
           </div>
         </div>
@@ -784,6 +836,10 @@ function drawVals(k){
 function resetFin(){
   finBusy=false; finLocked=false;
   drawVals(0);
+  [1,2,3,4].forEach(i=>{
+    $('finStep'+i).className='';
+    $('finPhase'+i).className='votephase';
+  });
   $('sourceCp').className='checkpoint';
   $('targetCp').className='checkpoint';
   $('sourceState').textContent='Justified';
@@ -794,12 +850,25 @@ function resetFin(){
   $('lockStat').textContent='아직 확정되지 않았습니다'; $('lockStat').className='lockstat';
   cap($('fCap'),'확정 과정을 재생한 뒤 재정렬을 시도해 보세요.');
 }
-async function playFin(){
-  if(finBusy)return; resetFin(); finBusy=true;
-  cap($('fCap'),'검증자들이 같은 Source → Target 연결에 지분 가중 투표를 보냅니다.');
+async function showFinStep(step){
+  if(finBusy)return;
+  if(step===1&&finLocked)resetFin();
+  [1,2,3,4].forEach(i=>{
+    $('finStep'+i).className=i<step?'done':i===step?'active':'';
+    $('finPhase'+i).className='votephase'+(i===step?' show':'');
+  });
+  const messages={
+    1:'① 각 검증자는 자신이 보는 체인 상태에서 Head와 Source와 Target을 계산하고 attestation에 서명합니다.',
+    2:'② 집계자는 내용이 같은 attestation의 참여 비트와 서명을 묶습니다. 투표 결과를 결정하는 단계는 아닙니다.',
+    3:'③ 블록 제안자는 집계된 투표를 다음 블록에 포함합니다. 제안자가 다수결의 승자를 고르는 것은 아닙니다.',
+    4:'④ 블록을 받은 모든 노드가 같은 규칙으로 Source → Target 연결에 모인 유효 지분을 계산합니다.'
+  };
+  cap($('fCap'),messages[step]);
+  if(step!==4)return;
+  finBusy=true;
   for(let k=0;k<=8;k++){
     drawVals(k);
-    await wait(320); if(!finBusy)return;
+    await wait(260); if(!finBusy)return;
   }
   finLocked=true;
   $('sourceCp').classList.add('finalized');
@@ -810,8 +879,19 @@ async function playFin(){
   $('targetResult').textContent='Justified'; $('targetResult').className='justified';
   $('lockIco').classList.add('locked');
   $('lockStat').textContent='Source → Target 연결이 성립했습니다'; $('lockStat').className='lockstat on';
-  cap($('fCap'),'전체 지분을 단순화한 12칸 중 8칸이 같은 연결에 투표했습니다. Source는 Finalized가 되고 Target은 Justified가 됩니다.','ok');
+  cap($('fCap'),'전체 지분을 단순화한 12칸 중 8칸이 같은 연결에 투표했습니다. 각 노드는 Source를 Finalized로, Target을 Justified로 갱신합니다.','ok');
   finBusy=false;
+}
+async function playFin(){
+  if(finBusy)return; resetFin(); finBusy=true;
+  for(let step=1;step<=3;step++){
+    finBusy=false;
+    await showFinStep(step);
+    finBusy=true;
+    await wait(1250); if(!finBusy)return;
+  }
+  finBusy=false;
+  await showFinStep(4);
 }
 function tryReorgFin(){
   if(!finLocked){
