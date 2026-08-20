@@ -143,9 +143,11 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 .confctl label{font-size:13.5px;font-weight:800;color:#3d5885;display:block;margin-bottom:8px}
 .confctl input[type=range]{width:100%}
 .confn{font-family:var(--mono);font-size:34px;font-weight:800;color:#15294b;text-align:center;margin:8px 0}
-.riskwrap{height:18px;background:#e6edf9;border-radius:99px;overflow:hidden;margin-top:10px}
-.riskbar{height:100%;border-radius:99px;background:linear-gradient(90deg,#ff6d88,#ffd166);transition:width .3s}
+.depthwrap{height:18px;background:#e6edf9;border-radius:99px;overflow:hidden;margin-top:10px}
+.depthbar{height:100%;border-radius:99px;background:linear-gradient(90deg,#53dcff,#4fdf9c);transition:width .3s}
 .confformula{font-family:var(--mono);font-size:11.5px;color:#5a6f95;text-align:center;margin-top:9px;line-height:1.5}
+.finalitynote{margin-top:14px;padding:12px 14px;border:1px solid rgba(148,143,255,.4);border-radius:var(--r-sm);background:rgba(148,143,255,.08);font-size:13px;line-height:1.6;color:#d3dcf5}
+.finalitynote b{color:#cfc9ff}
 .confverdict{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
   padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center}
 .confverdict .t{font-family:var(--mono);font-size:12px;letter-spacing:.1em;color:#c9d6f5}
@@ -157,16 +159,34 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 .fin{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;align-items:stretch}
 .epochbox{background:var(--card);color:var(--card-ink);border-radius:var(--r-md);padding:18px}
 .epochbox h4{margin:0 0 10px;font-size:15px}
-.epwrap{height:20px;background:#e6edf9;border-radius:99px;overflow:hidden;position:relative;margin-bottom:8px}
-.epbar{height:100%;border-radius:99px;background:linear-gradient(90deg,#53dcff,#4fdf9c);width:0;transition:width .2s linear}
 .eplbl{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11.5px;color:#8a9cbd}
-.vals{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
-.val{width:34px;height:34px;border-radius:9px;background:#eef3fc;display:grid;place-items:center;font-size:15px;transition:.3s}
+.ffgflow{display:grid;grid-template-columns:1fr 1.35fr 1fr;gap:10px;align-items:center;margin-top:14px}
+.checkpoint{border:1px solid #cdd9ee;border-radius:12px;background:#eef3fc;padding:13px 10px;text-align:center;transition:.35s}
+.checkpoint small{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:#8a9cbd;margin-bottom:5px}
+.checkpoint b{display:block;font-family:var(--mono);font-size:14px;color:#31507f;margin-bottom:5px}
+.checkpoint span{display:inline-block;border-radius:99px;padding:3px 8px;font-family:var(--mono);font-size:10.5px;font-weight:800;background:#dbe9ff;color:#1d4f89}
+.checkpoint.finalized{background:#def7ea;border-color:#69ca98;box-shadow:0 0 18px rgba(79,223,156,.2)}
+.checkpoint.finalized span{background:#bdeccf;color:#116340}
+.checkpoint.justified{background:#e8e5ff;border-color:#aaa4ee}
+.checkpoint.justified span{background:#d4d0ff;color:#514aa3}
+.ffglink{text-align:center;min-width:0}
+.ffglink .lt{font-family:var(--mono);font-size:10.5px;color:#5a6f95;line-height:1.4}
+.vals{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:9px auto 7px;max-width:210px}
+.val{height:25px;border-radius:7px;background:#eef3fc;display:grid;place-items:center;font-size:12px;transition:.3s}
 .val.yes{background:#def7ea;outline:2px solid var(--green)}
+.votecount{font-family:var(--mono);font-size:11px;font-weight:800;color:#8a9cbd;margin-bottom:5px}
+.votecount.on{color:#138054}
+.linkarrow{font-family:var(--mono);font-size:22px;color:#4b8cff;line-height:1}
 .lockbox{background:linear-gradient(160deg,#0e2246,#132c58);border:1px solid rgba(148,143,255,.4);border-radius:var(--r-md);
   padding:18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center}
 .lockico{font-size:56px;transition:.4s;filter:grayscale(1);opacity:.5}
 .lockico.locked{filter:none;opacity:1;transform:scale(1.1)}
+.cpresult{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+.cpresult>div{border:1px solid rgba(150,190,255,.2);border-radius:9px;padding:8px;background:rgba(255,255,255,.05)}
+.cpresult span{display:block;font-family:var(--mono);font-size:9.5px;color:#8fa3c8;margin-bottom:3px}
+.cpresult b{display:block;font-family:var(--mono);font-size:11px;color:#c9d6f5}
+.cpresult b.finalized{color:var(--green)}
+.cpresult b.justified{color:#cfc9ff}
 .lockstat{font-family:var(--mono);font-size:13.5px;font-weight:800;color:#9aa3bd;min-height:40px;line-height:1.5}
 .lockstat.on{color:#7cf0bd}
 .lockstat.deny{color:#ffb9c8}
@@ -253,6 +273,8 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 }
 @media (max-width:680px){
   .mmstat{white-space:normal}
+  .ffgflow{grid-template-columns:1fr}
+  .linkarrow{rotate:90deg}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
@@ -418,19 +440,20 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
     <div class="stage">
       <div class="confgrid">
         <div class="confctl">
-          <label>confirmations 수를 움직여 재정렬 가능성의 변화를 살펴보세요</label>
+          <label>confirmations 수를 움직여 체인 안에서의 깊이를 살펴보세요</label>
           <input type="range" id="confSlider" min="1" max="32" value="1" oninput="confUpdate()">
           <div class="confn" id="confN">1 컨펌</div>
-          <div class="riskwrap"><div class="riskbar" id="riskBar"></div></div>
-          <div class="eplbl" style="margin-top:6px"><span>재정렬 가능성이 큽니다</span><span>재정렬 가능성이 작아집니다</span></div>
-          <div class="confformula">confirmations = 현재 블록 높이 − 포함 블록 높이 + 1<br>위험 막대는 관계를 설명하기 위한 개념 모형이며 실제 확률값이 아닙니다.</div>
+          <div class="depthwrap"><div class="depthbar" id="depthBar"></div></div>
+          <div class="eplbl" style="margin-top:6px"><span>포함 블록</span><span>최근 체인에서 더 깊어집니다</span></div>
+          <div class="confformula">confirmations = 현재 블록 높이 − 포함 블록 높이 + 1</div>
         </div>
         <div class="confverdict">
-          <div class="t">이 시점의 판단</div>
+          <div class="t">현재 체인 깊이</div>
           <div class="cverdict" id="cVerdict">계산 전입니다</div>
           <div class="exnote" id="cNote"></div>
         </div>
       </div>
+      <div class="finalitynote"><b>Finalized는 슬라이더의 특정 숫자가 아닙니다.</b> confirmations는 최근 체인에서의 깊이를 나타내고, finality는 체크포인트 투표와 노드의 <code>finalized</code> 블록 태그로 별도로 확인합니다.</div>
       <p class="keynote">거래가 포함된 블록은 일반적으로 1 confirmation으로 셉니다. 뒤에 새 블록이 이어질 때마다 confirmations가 하나씩 늘어 재정렬 가능성이 작아집니다. 다만 confirmations는 <b>확정 자체가 아니라 깊이를 나타내는 지표</b>이며 서비스마다 필요한 수를 다르게 정합니다.</p>
     </div>
   </div>
@@ -444,14 +467,33 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
     <div class="stage">
       <div class="fin">
         <div class="epochbox">
-          <h4>지분 투표를 12칸으로 단순화한 예시입니다</h4>
-          <div class="epwrap"><div class="epbar" id="epBar"></div></div>
-          <div class="eplbl"><span>source checkpoint</span><span>target checkpoint</span><span>이전 checkpoint 확정</span></div>
-          <div class="vals" id="vals"></div>
-          <p class="dim" style="font-size:12.5px;margin-top:12px">전체 검증자 수가 아니라 <b>전체 지분의 2/3 이상</b>이 체크포인트 연결에 투표해야 합니다. 정상적인 상황에서는 보통 약 15분 안팎이 걸립니다.</p>
+          <h4>Source에서 Target으로 이어지는 연결에 투표합니다</h4>
+          <div class="ffgflow">
+            <div class="checkpoint" id="sourceCp">
+              <small>SOURCE CHECKPOINT</small>
+              <b>Epoch 101</b>
+              <span id="sourceState">Justified</span>
+            </div>
+            <div class="ffglink">
+              <div class="lt">Source → Target 연결에 대한<br>지분 가중 투표</div>
+              <div class="vals" id="vals"></div>
+              <div class="votecount" id="voteCount">지분 0 / 12</div>
+              <div class="linkarrow">→</div>
+            </div>
+            <div class="checkpoint" id="targetCp">
+              <small>TARGET CHECKPOINT</small>
+              <b>Epoch 102</b>
+              <span id="targetState">투표 대상</span>
+            </div>
+          </div>
+          <p class="dim" style="font-size:12.5px;margin-top:12px">12칸은 검증자 12명이 아니라 <b>전체 활성 지분을 단순화한 단위</b>입니다. 같은 Source → Target 연결에 전체 지분의 2/3 이상이 투표해야 합니다.</p>
         </div>
         <div class="lockbox">
           <div class="lockico" id="lockIco">🔒</div>
+          <div class="cpresult">
+            <div><span>SOURCE 결과</span><b id="sourceResult">Justified</b></div>
+            <div><span>TARGET 결과</span><b id="targetResult">투표 대상</b></div>
+          </div>
           <div class="lockstat" id="lockStat">아직 확정되지 않았습니다</div>
           <div class="btnrow" style="margin-top:0;justify-content:center">
             <button onclick="playFin()">확정 과정을 재생해 보세요</button>
@@ -460,7 +502,7 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
         </div>
       </div>
       <div class="caption" id="fCap">확정 과정을 재생한 뒤 재정렬을 시도해 보세요.</div>
-      <p class="keynote">이더리움의 finality는 체크포인트 사이에 전체 지분의 2/3 이상이 동의하는 연결이 형성될 때 성립합니다. 확정된 블록을 되돌리려면 합의가 깨져야 하며 공격자는 적어도 전체 예치 지분의 1/3을 잃을 위험을 감수해야 합니다. 이를 <b>경제적 확정성</b>이라고 합니다.</p>
+      <p class="keynote">정상적으로 epoch가 이어지는 경우, 이미 justified된 Source와 다음 Target 사이에 지분 2/3 이상의 연결이 형성되면 <b>Source는 finalized되고 Target은 justified됩니다.</b> Target은 다음 과정에서 새로운 Source가 됩니다.</p>
       <details class="deep"><summary>시간이 남으면 서비스가 finality 전에 거래를 처리하는 이유도 살펴보세요</summary>
         <div class="body">모든 서비스가 finality까지 기다리면 사용자 경험이 느려집니다. 그래서 소액 결제는 포함 직후 처리할 수 있고, 거래소의 큰 입금이나 브릿지는 더 많은 confirmations 또는 finality를 기다릴 수 있습니다. 필요한 대기 시간은 기술적 상태와 손실 위험을 함께 고려해 정합니다.</div>
       </details>
@@ -719,39 +761,56 @@ async function playReorg(){
 function confUpdate(){
   const n=+$('confSlider').value;
   $('confN').textContent=n+' 컨펌';
-  const risk=Math.max(4,100*Math.pow(.88,n-1));
-  $('riskBar').style.width=risk+'%';
+  $('depthBar').style.width=(n/32*100)+'%';
   const v=$('cVerdict'), note=$('cNote');
-  if(n===1){v.textContent='포함된 직후입니다';v.className='cverdict hi';note.textContent='receipt는 생성되었지만 최근 블록이라 재정렬 가능성을 고려해야 합니다.';}
-  else if(n<6){v.textContent='뒤에 몇 개의 블록이 이어졌습니다';v.className='cverdict md';note.textContent='재정렬 가능성은 작아졌지만 서비스 정책에 따라 더 기다릴 수 있습니다.';}
-  else if(n<20){v.textContent='체인 안에서 더 깊어졌습니다';v.className='cverdict md';note.textContent='어떤 시점에 인정할지는 체인과 자산과 거래 규모에 따라 다릅니다.';}
-  else{v.textContent='재정렬 가능성이 더 작아졌습니다';v.className='cverdict lo';note.textContent='confirmations가 많아도 finality 여부는 체크포인트 투표로 별도로 확인합니다.';}
+  if(n===1){
+    v.textContent='포함 블록을 1로 셉니다';
+    v.className='cverdict hi';
+    note.textContent='포함 블록 뒤에 이어진 블록은 아직 0개입니다.';
+  }else{
+    v.textContent=n+' confirmations입니다';
+    v.className='cverdict md';
+    note.textContent='포함 블록 뒤에 '+(n-1)+'개의 블록이 이어졌습니다. 이 숫자만으로 finality를 판단하지 않습니다.';
+  }
 }
 
 /* ---- 활동5 · finality ---- */
 let finBusy=false,finLocked=false;
 function drawVals(k){
   $('vals').innerHTML=Array.from({length:12},(_,i)=>`<div class="val ${i<k?'yes':''}">🗳️</div>`).join('');
+  $('voteCount').textContent='지분 '+k+' / 12';
+  $('voteCount').className='votecount'+(k>=8?' on':'');
 }
 function resetFin(){
   finBusy=false; finLocked=false;
-  $('epBar').style.width='0%'; drawVals(0);
+  drawVals(0);
+  $('sourceCp').className='checkpoint';
+  $('targetCp').className='checkpoint';
+  $('sourceState').textContent='Justified';
+  $('targetState').textContent='투표 대상';
+  $('sourceResult').textContent='Justified'; $('sourceResult').className='';
+  $('targetResult').textContent='투표 대상'; $('targetResult').className='';
   $('lockIco').className='lockico';
   $('lockStat').textContent='아직 확정되지 않았습니다'; $('lockStat').className='lockstat';
   cap($('fCap'),'확정 과정을 재생한 뒤 재정렬을 시도해 보세요.');
 }
 async function playFin(){
   if(finBusy)return; resetFin(); finBusy=true;
-  cap($('fCap'),'검증자들이 source와 target 체크포인트의 연결에 지분 가중 투표를 보냅니다.');
+  cap($('fCap'),'검증자들이 같은 Source → Target 연결에 지분 가중 투표를 보냅니다.');
   for(let k=0;k<=8;k++){
-    $('epBar').style.width=(k/8*100)+'%';
     drawVals(k);
     await wait(320); if(!finBusy)return;
   }
   finLocked=true;
+  $('sourceCp').classList.add('finalized');
+  $('targetCp').classList.add('justified');
+  $('sourceState').textContent='Finalized';
+  $('targetState').textContent='Justified';
+  $('sourceResult').textContent='Finalized'; $('sourceResult').className='finalized';
+  $('targetResult').textContent='Justified'; $('targetResult').className='justified';
   $('lockIco').classList.add('locked');
-  $('lockStat').textContent='FINALIZED 🔒 · 지분 2/3 기준을 충족했습니다'; $('lockStat').className='lockstat on';
-  cap($('fCap'),'12칸 중 8칸에 해당하는 지분의 투표가 모였습니다. 실제 네트워크에서는 체크포인트 연결이 성립하면 이전 체크포인트가 finalized 상태가 됩니다.','ok');
+  $('lockStat').textContent='Source → Target 연결이 성립했습니다'; $('lockStat').className='lockstat on';
+  cap($('fCap'),'전체 지분을 단순화한 12칸 중 8칸이 같은 연결에 투표했습니다. Source는 Finalized가 되고 Target은 Justified가 됩니다.','ok');
   finBusy=false;
 }
 function tryReorgFin(){
