@@ -9,8 +9,10 @@ index.html      허브 — 주차 목록, 본인 진행 현황, 이름 저장
 w1.html         1주차 · 블록체인과 상태 머신 (7/23)
 w2_longer.html  2주차 · 트랜잭션 검증과 전파 (7/30)
 w3_longer.html  3주차 · EVM 실행과 토큰 (8/6)
-w4~w6.html      (추가 예정)
-assemble.html   6주 산출물 → 트랜잭션 생애주기 지도 조립
+w4_longer.html  4주차 · 트랜잭션과 상태 변화 (8/13)
+w5_longer.html  5주차 · 거래 포함과 Finality (8/20)
+w6_longer.html  6주차 · 프로젝트의 위험과 회복 설계 (8/27)
+assemble.html   6주 산출물 → 블록체인 거래와 프로젝트 설계 지도 조립
 config.js       구글폼 제출 설정 (아래 참고)
 ```
 

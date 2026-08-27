@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BAY 18기 · 나의 트랜잭션 생애주기 지도</title>
+<title>BAY 18기 · 블록체인 거래와 프로젝트 설계 지도</title>
 <style>
 :root{
   --bg:#060f22; --panel:rgba(255,255,255,.05); --line:rgba(150,190,255,.16);
@@ -64,7 +64,7 @@ button:hover{filter:brightness(1.12)}
 <a class="homelogo" href="index.html" aria-label="허브로 돌아가기"><img src="assets/bay-logo-transparent.png" alt="BAY — Blockchain at Yonsei"></a>
 <div class="wrap">
   <div class="eyebrow"><span class="wk">지도</span> 나의 온보딩 현황 <a href="index.html">← 허브로</a></div>
-  <h1>6주의 내용이 <em>한 장의 지도</em>가 됩니다</h1>
+  <h1>거래의 시작부터 위험과 회복까지 <em>한 장의 지도</em>가 됩니다</h1>
   <p class="sub" id="hello">매주 작성한 결과물이 자동으로 아래 단계에 꽂힙니다.</p>
   <div class="prog" id="prog">0 / 6 완료</div>
 
@@ -85,12 +85,12 @@ button:hover{filter:brightness(1.12)}
 <div class="toast" id="toast"></div>
 <script>
 const WEEKS=[
-  {n:1,t:'블록체인과 상태 머신',s:'상태가 바뀐다',fields:['S0 현재 상태','TX 트랜잭션','S1 새 상태','순서 문제']},
-  {n:2,t:'트랜잭션 검증과 전파',s:'대기실까지의 길',fields:['1 지갑·서명','2 RPC 전달','3 노드 검증','4 txpool']},
-  {n:3,t:'EVM 실행과 토큰',s:'상태를 바꾸는 계산기',fields:['approve 이유','헷갈린 것']},
-  {n:4,t:'트랜잭션과 상태 변화',s:'실행이 남기는 것',fields:['state','receipt']},
-  {n:5,t:'거래 포함과 Finality',s:'언제 확정되는가',fields:['inclusion vs finality','헷갈린 것']},
-  {n:6,t:'프로젝트의 위험과 회복 설계',s:'무엇을 믿고 있는가',fields:['위험','회복']},
+  {n:1,t:'블록체인과 상태 머신',s:'상태가 바뀐다',path:'w1.html',fields:['S0 현재 상태','TX 트랜잭션','S1 새 상태','순서 문제']},
+  {n:2,t:'트랜잭션 검증과 전파',s:'대기실까지의 길',path:'w2_longer.html',fields:['1 지갑·서명','2 RPC 전달','3 노드 검증','4 txpool']},
+  {n:3,t:'EVM 실행과 토큰',s:'상태를 바꾸는 계산기',path:'w3_longer.html',fields:['approve 이유','헷갈린 것']},
+  {n:4,t:'트랜잭션과 상태 변화',s:'실행이 남기는 것',path:'w4_longer.html',fields:['state','receipt']},
+  {n:5,t:'거래 포함과 Finality',s:'언제 확정되는가',path:'w5_longer.html',fields:['inclusion vs finality','헷갈린 것']},
+  {n:6,t:'프로젝트의 위험과 회복 설계',s:'위험을 찾고 회복을 설계한다',path:'w6_longer.html',fields:['위험','회복','제한']},
 ];
 function toast(t){const x=document.getElementById('toast');x.textContent=t;x.classList.add('show');setTimeout(()=>x.classList.remove('show'),1700)}
 function getW(n){try{return JSON.parse(localStorage.getItem('bay18.w'+n)||'null')}catch(e){return null}}
@@ -118,7 +118,7 @@ function render(){
     if(has)done++;
     const body=has
       ?lines.map(l=>`<div class="line"><span class="k">${esc(l.k)}</span><span>${esc(l.v)}</span></div>`).join('')
-      :`<div class="miss">아직 없음 — <a href="w${w.n}.html" style="color:#2d66c8">W${w.n} 열기</a></div>`;
+      :`<div class="miss">아직 없음 — <a href="${w.path}" style="color:#2d66c8">W${w.n} 열기</a></div>`;
     return `<div class="stagec ${has?'done':''}">
       <div class="head"><span class="wt">W${w.n} · ${esc(w.s)}</span><b>${esc(w.t)}</b></div>${body}</div>`;
   }).join('');
@@ -141,7 +141,7 @@ function importPaste(){
 function allText(){
   const nm=localStorage.getItem('bay18.name')||'';
   const chunks=WEEKS.map(w=>{const d=getW(w.n);return d&&d.text?d.text:null}).filter(Boolean);
-  return `BAY 18기 · 트랜잭션 생애주기 지도${nm?' — '+nm:''}\n\n`+chunks.join('\n\n');
+  return `BAY 18기 · 블록체인 거래와 프로젝트 설계 지도${nm?' — '+nm:''}\n\n`+chunks.join('\n\n');
 }
 function copyAll(){
   navigator.clipboard.writeText(allText()).catch(()=>{
