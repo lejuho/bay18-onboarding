@@ -40,6 +40,7 @@ p{font-size:18px;line-height:1.7;color:#dfeaff;margin:.4em 0}
 
 button{border:0;border-radius:12px;background:#2d66c8;color:#fff;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;transition:transform .12s,filter .15s}
 button:hover{filter:brightness(1.12)} button:active{transform:scale(.97)}
+button:disabled{cursor:not-allowed;opacity:.45;filter:none;transform:none}
 button:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
 .btn-ghost{background:rgba(255,255,255,.1);color:#dcebff;border:1px solid var(--line)}
 .btn-red{background:#b13b52}
@@ -201,12 +202,27 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
 .depnode{flex:1 1 150px;min-height:70px;background:var(--card);color:#31507f;border:2px solid transparent;padding:10px 9px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 .depnode b{font-size:13px}.depnode small{font-size:10.5px;color:#7a8db0;font-weight:600}
 .depnode.active{border-color:var(--cyan);background:#e7f9ff;box-shadow:0 0 18px rgba(83,220,255,.16)}
+.depnode.right{border-color:#38bf83;background:#def7ea;color:#116340}
+.depnode.wrong{border-color:#f08098;background:#ffe3e9;color:#8c2340}
+.depcase{background:#0e1f3d;border:1px solid rgba(148,143,255,.38);border-radius:var(--r-md);padding:18px;margin-bottom:14px}
+.depcasehead{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--cyan)}
+.depcasehead b{margin-left:auto;color:#c4d2eb}
+.depcase h4{margin:0 0 7px;font-size:18px;color:#fff}
+.depcase p{margin:0;font-size:14.5px;line-height:1.65;color:#dce8fb}
+.depquestion{font-size:14px;font-weight:800;color:#ffedc2;margin:14px 0 9px}
+.depevidence{display:grid;gap:7px;margin:13px 0}
+.evidencecard{display:none;background:rgba(83,220,255,.07);border:1px solid rgba(83,220,255,.25);border-radius:10px;padding:10px 12px;color:#cdeff8;font-size:13px;line-height:1.55}
+.evidencecard.show{display:block;animation:evidenceIn .3s ease both}
+@keyframes evidenceIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.evidencecard i{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--cyan);margin-right:8px}
+.depfeedback{display:none;margin:12px 0 0;padding:11px 13px;border-radius:10px;font-size:13.5px;line-height:1.55;font-weight:700}
+.depfeedback.show{display:block}.depfeedback.ok{background:rgba(56,191,131,.12);border:1px solid rgba(56,191,131,.4);color:#b9f2d6}.depfeedback.bad{background:rgba(255,109,136,.1);border:1px solid rgba(255,109,136,.35);color:#ffcad5}
 .deparrow{font-family:var(--mono);font-size:18px;color:var(--cyan)}
-.deppanel{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.deppanel{display:none;grid-template-columns:1fr 1fr;gap:9px}.deppanel.show{display:grid}
 .depfield{background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:var(--r-sm);padding:12px}
 .depfield span{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.08em;color:var(--cyan);margin-bottom:5px}
 .depfield p{font-size:13px;line-height:1.55;color:#dce8fb;margin:0}
-.depprinciple{margin-top:13px;padding:12px 14px;border-radius:var(--r-sm);background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.28);font-size:13px;line-height:1.6;color:#ffedc2}
+.depprinciple{display:none;margin-top:13px;padding:12px 14px;border-radius:var(--r-sm);background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.28);font-size:13px;line-height:1.6;color:#ffedc2}.depprinciple.show{display:block}
 
 /* ===== 정리 ===== */
 .twolines{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -512,22 +528,35 @@ details.deep .body code{font-family:var(--mono);font-size:13px;background:rgba(2
     <div class="eyebrow"><span class="wk">활동 6</span> 문제가 발생한 계층을 구분합니다 <span class="min">~6'</span></div>
     <h2>같은 실패처럼 보여도 <em>확인할 위치가 다릅니다</em></h2>
     <div class="stage">
-      <div class="caption" id="depCap">문제가 발생한 위치를 하나씩 선택해 증상과 대응 방법을 비교해 보세요.</div>
-      <div class="depmap">
-        <button class="depnode" id="depNode0" onclick="depShow(0)"><b>🖥️ 프론트엔드</b><small>거래 작성 화면</small></button>
-        <button class="depnode" id="depNode1" onclick="depShow(1)"><b>📡 RPC</b><small>조회와 전송 경로</small></button>
-        <button class="depnode" id="depNode2" onclick="depShow(2)"><b>🔑 관리자 권한</b><small>Pause와 업그레이드</small></button>
-        <button class="depnode" id="depNode3" onclick="depShow(3)"><b>🎯 오라클</b><small>체인 밖 결과 입력</small></button>
-        <button class="depnode" id="depNode4" onclick="depShow(4)"><b>🌉 브리지</b><small>체인 사이의 자산 이동</small></button>
+      <div class="caption" id="depCap">장애 상황만 보고 문제가 발생한 위치를 먼저 선택해 보세요.</div>
+      <div class="depcase">
+        <div class="depcasehead"><span>장애 진단</span><b id="depProgress">1 / 5</b></div>
+        <h4 id="depTitle"></h4>
+        <p id="depScene"></p>
+        <div class="depevidence" id="depEvidence"></div>
       </div>
-      <div class="deppanel">
+      <div class="depquestion">어느 계층을 먼저 확인해야 할까요?</div>
+      <div class="depmap">
+        <button class="depnode" id="depNode0" onclick="depPick(0)"><b>🖥️ 프론트엔드</b><small>거래 작성 화면</small></button>
+        <button class="depnode" id="depNode1" onclick="depPick(1)"><b>📡 RPC</b><small>조회와 전송 경로</small></button>
+        <button class="depnode" id="depNode2" onclick="depPick(2)"><b>🔑 관리자 권한</b><small>Pause와 업그레이드</small></button>
+        <button class="depnode" id="depNode3" onclick="depPick(3)"><b>🎯 오라클</b><small>체인 밖 결과 입력</small></button>
+        <button class="depnode" id="depNode4" onclick="depPick(4)"><b>🌉 브리지</b><small>체인 사이의 자산 이동</small></button>
+      </div>
+      <div class="btnrow">
+        <button class="btn-blue" id="depEvidenceBtn" onclick="depRevealEvidence()" disabled>추가 증거를 확인해 보세요</button>
+        <button class="btn-green" id="depAnswerBtn" onclick="depRevealAnswer()" disabled>정답과 대응을 확인해 보세요</button>
+        <button class="btn-ghost" id="depNextBtn" onclick="depNext()" style="display:none">다음 장애 사례로 이동하세요</button>
+      </div>
+      <div class="depfeedback" id="depFeedback"></div>
+      <div class="deppanel" id="depPanel">
         <div class="depfield"><span>사용자에게 보이는 증상</span><p id="depSymptom"></p></div>
         <div class="depfield"><span>온체인 상태</span><p id="depChain"></p></div>
         <div class="depfield"><span>먼저 확인할 항목</span><p id="depCheck"></p></div>
         <div class="depfield"><span>대응과 회복</span><p id="depRecover"></p></div>
       </div>
       <div class="depprinciple" id="depPrinciple"></div>
-      <p class="keynote">지갑 화면이 멈췄다고 해서 자산이 사라진 것은 아니며, 트랜잭션이 성공했다고 해서 외부 판정까지 옳은 것도 아닙니다. <b>화면, 전송 경로, 온체인 권한, 외부 데이터, 체인 간 메시지</b>를 분리해서 확인해야 원인과 대응 주체를 찾을 수 있습니다.</p>
+      <p class="keynote">세 질문을 모든 사례에 반복해 보세요. <b>체인은 정상인가요? 자산은 실제로 움직였나요? 누가 복구해야 하나요?</b> 화면, 전송 경로, 온체인 권한, 외부 데이터, 체인 간 메시지를 분리해야 원인과 대응 주체를 찾을 수 있습니다.</p>
     </div>
   </div>
 </section>
@@ -803,6 +832,10 @@ async function playAgent(capped){
 /* ---- 활동6 · 장애 발생 계층 ---- */
 const DEPCASES=[
   {
+    answer:0,
+    title:'화면의 설명과 지갑의 서명 요청이 다릅니다',
+    scene:'사용자가 공식처럼 보이는 스왑 화면에서 “100 USDC를 ETH로 교환”을 눌렀습니다. 그런데 지갑의 최종 서명 화면에는 처음 보는 주소에 무제한 approve를 보내는 것으로 표시됩니다.',
+    evidence:['아직 사용자는 지갑의 서명 버튼을 누르지 않았습니다.','공식 컨트랙트 주소와 지갑에 표시된 수신자 주소가 다릅니다.','다른 인터페이스에서 같은 스왑을 만들면 정상 라우터 주소가 표시됩니다.'],
     symptom:'지갑이 예상과 다른 수신자나 함수를 보여 주거나, 공식 화면에서 만든 거래 내용이 평소와 다르게 보입니다.',
     chain:'서명하기 전이라면 온체인 상태는 바뀌지 않습니다. 사용자가 잘못된 거래에 서명하면 체인은 그 거래를 유효하게 처리할 수 있습니다.',
     check:'접속한 도메인, 지갑의 최종 서명 화면, 수신자 주소와 호출 함수, 공식 공지 내용을 확인합니다.',
@@ -810,6 +843,10 @@ const DEPCASES=[
     principle:'프론트엔드는 거래를 대신 결정하는 화면입니다. 컨트랙트가 안전해도 화면이 잘못된 거래를 만들 수 있습니다.'
   },
   {
+    answer:1,
+    title:'지갑에는 잔액이 0이고 전송도 실패합니다',
+    scene:'어제까지 있던 잔액이 지갑에서 갑자기 0으로 표시되고 “네트워크 연결 오류” 때문에 전송도 되지 않습니다. 자산이 사라졌거나 체인이 멈춘 것처럼 보입니다.',
+    evidence:['다른 블록 탐색기에서는 같은 주소의 잔액이 그대로 보입니다.','친구가 사용하는 지갑에서는 같은 네트워크의 거래가 정상적으로 처리됩니다.','현재 연결된 RPC의 블록 높이만 다른 제공자보다 30블록 뒤처져 있습니다.'],
     symptom:'잔액과 거래 내역이 보이지 않거나 트랜잭션 전송이 실패하고, 지갑이 네트워크 연결 오류를 표시합니다.',
     chain:'특정 RPC가 멈춰도 체인과 자산 상태는 그대로일 수 있습니다. 다만 잘못된 응답을 받으면 사용자가 상태를 오해할 수 있습니다.',
     check:'다른 RPC, 직접 운영하는 노드, 여러 블록 탐색기의 블록 높이와 transaction hash를 비교합니다.',
@@ -817,6 +854,10 @@ const DEPCASES=[
     principle:'조회 실패와 체인 실패는 다릅니다. 한 제공자의 응답만으로 자산 상태를 단정하지 않습니다.'
   },
   {
+    answer:2,
+    title:'프로토콜의 출금이 갑자기 중단되었습니다',
+    scene:'아무런 코드 배포 안내가 없었는데 프로토콜의 출금이 중단되고 수수료가 변경되었습니다. 온체인에서는 변경 거래가 성공으로 기록되어 있습니다.',
+    evidence:['Pause와 수수료 변경 함수를 호출한 주소는 프록시 관리자 권한을 보유하고 있습니다.','해당 변경에는 Timelock 대기 시간 없이 다중서명 승인만 필요했습니다.'],
     symptom:'예상하지 못한 Pause, 업그레이드, 수수료 변경이나 대규모 출금이 온체인에서 확인됩니다.',
     chain:'권한을 가진 주소가 정상 형식의 거래를 보냈다면 상태 변화 자체는 프로토콜 규칙에 따라 유효할 수 있습니다.',
     check:'관리자 주소, 프록시 구현 주소, 역할 변경 이벤트, 다중서명 참여자와 Timelock 실행 내역을 확인합니다.',
@@ -824,6 +865,10 @@ const DEPCASES=[
     principle:'관리자 키 사고는 서명 오류가 아니라 권한 설계의 실패입니다. 누가 얼마나 빨리 무엇을 바꿀 수 있는지 확인해야 합니다.'
   },
   {
+    answer:3,
+    title:'성공한 거래가 잘못된 가격으로 청산되었습니다',
+    scene:'담보 비율이 충분하다고 생각했지만 포지션이 갑자기 청산되었습니다. 청산 트랜잭션과 컨트랙트 계산은 모두 성공으로 기록되어 있습니다.',
+    evidence:['컨트랙트가 읽은 가격은 시장 가격보다 크게 낮았습니다.','가격 피드의 마지막 갱신 시각이 오래되었지만 컨트랙트에는 최신성 검사 규칙이 없었습니다.'],
     symptom:'컨트랙트 실행은 성공했지만 예측시장 정산이나 담보 가격이 현실과 다르게 반영됩니다.',
     chain:'컨트랙트는 전달받은 오라클 값을 정확히 사용했을 수 있습니다. 문제는 외부 값의 제안과 검증 과정에 있습니다.',
     check:'결과 출처, 제안자와 보증금, 이의제기 마감 시각, 분쟁 상태와 최종 판정 규칙을 확인합니다.',
@@ -831,6 +876,10 @@ const DEPCASES=[
     principle:'실행 성공은 입력 데이터의 진실성을 보장하지 않습니다. 현실 정보를 누가 어떤 절차로 확정하는지 확인해야 합니다.'
   },
   {
+    answer:4,
+    title:'출발 체인에서는 완료됐지만 자산이 도착하지 않습니다',
+    scene:'사용자의 자산은 출발 체인에서 잠기거나 소각되었지만, 도착 체인의 지갑에는 아직 표시되지 않습니다. 출발 체인의 transaction hash는 성공 상태입니다.',
+    evidence:['브리지 탐색기에는 별도의 메시지 ID가 “검증 대기” 상태로 남아 있습니다.','도착 체인에는 해당 메시지를 실행한 트랜잭션이 아직 없습니다.'],
     symptom:'출발 체인에서는 자산이 잠기거나 소각되었지만 도착 체인에서는 자산이 발행되지 않아 전송이 대기 상태로 남습니다.',
     chain:'출발 체인 거래는 확정되었어도 검증자, 메시지 중계자, 도착 체인 실행 중 하나가 아직 완료되지 않았을 수 있습니다.',
     check:'출발 체인 transaction hash, 브리지 메시지 ID, 검증자 서명 상태, 도착 체인의 실행 내역을 단계별로 확인합니다.',
@@ -838,15 +887,55 @@ const DEPCASES=[
     principle:'브리지 전송은 하나의 거래가 아니라 여러 체인과 중계 단계가 이어진 과정입니다. 어느 단계에서 멈췄는지 먼저 찾아야 합니다.'
   }
 ];
-function depShow(i){
+const DEPNAMES=['프론트엔드','RPC','관리자 권한','오라클','브리지'];
+let depCase=0,depChoice=-1,depEvidenceCount=0,depAnswered=false;
+function depRender(){
+  const d=DEPCASES[depCase];
+  depChoice=-1;depEvidenceCount=0;depAnswered=false;
+  $('depProgress').textContent=(depCase+1)+' / '+DEPCASES.length;
+  $('depTitle').textContent=d.title;$('depScene').textContent=d.scene;
+  $('depEvidence').innerHTML=d.evidence.map((v,i)=>'<div class="evidencecard" id="depEv'+i+'"><i>증거 '+(i+1)+'</i>'+v+'</div>').join('');
+  DEPCASES.forEach((_,k)=>$('depNode'+k).className='depnode');
+  $('depEvidenceBtn').disabled=true;$('depEvidenceBtn').style.display='inline-flex';$('depEvidenceBtn').textContent='추가 증거를 확인해 보세요';
+  $('depAnswerBtn').disabled=true;$('depAnswerBtn').style.display='inline-flex';
+  $('depNextBtn').style.display='none';
+  $('depFeedback').className='depfeedback';$('depFeedback').textContent='';
+  $('depPanel').classList.remove('show');$('depPrinciple').classList.remove('show');
+  cap($('depCap'),'장애 상황만 보고 문제가 발생한 위치를 먼저 선택해 보세요. 증거를 확인한 뒤 선택을 바꿀 수 있습니다.');
+}
+function depPick(i){
+  if(depAnswered)return;
+  depChoice=i;
   DEPCASES.forEach((_,k)=>$('depNode'+k).classList.toggle('active',k===i));
-  const d=DEPCASES[i];
+  $('depEvidenceBtn').disabled=false;$('depAnswerBtn').disabled=false;
+  cap($('depCap'),DEPNAMES[i]+'을 먼저 확인할 계층으로 선택했습니다. 추가 증거를 보고 판단을 바꿔도 됩니다.');
+}
+function depRevealEvidence(){
+  const d=DEPCASES[depCase];
+  if(depEvidenceCount>=d.evidence.length)return;
+  $('depEv'+depEvidenceCount).classList.add('show');depEvidenceCount++;
+  if(depEvidenceCount===d.evidence.length){$('depEvidenceBtn').disabled=true;$('depEvidenceBtn').textContent='모든 증거를 확인했습니다';}
+  else $('depEvidenceBtn').textContent='추가 증거 '+(depEvidenceCount+1)+'을 확인해 보세요';
+}
+function depRevealAnswer(){
+  if(depChoice<0||depAnswered)return;
+  depAnswered=true;const d=DEPCASES[depCase],ok=depChoice===d.answer;
+  d.evidence.forEach((_,i)=>$('depEv'+i).classList.add('show'));
+  DEPCASES.forEach((_,k)=>{$('depNode'+k).classList.remove('active');if(k===d.answer)$('depNode'+k).classList.add('right');if(k===depChoice&&!ok)$('depNode'+k).classList.add('wrong')});
+  $('depFeedback').textContent=(ok?'알맞게 진단했습니다. ':'선택한 '+DEPNAMES[depChoice]+'보다 '+DEPNAMES[d.answer]+'을 먼저 확인해야 합니다. ')+d.principle;
+  $('depFeedback').className='depfeedback show '+(ok?'ok':'bad');
   $('depSymptom').textContent=d.symptom;
   $('depChain').textContent=d.chain;
   $('depCheck').textContent=d.check;
   $('depRecover').textContent=d.recover;
-  $('depPrinciple').textContent=d.principle;
-  cap($('depCap'),['프론트엔드','RPC','관리자 권한','오라클','브리지'][i]+'에서 문제가 발생한 경우를 살펴봅니다.');
+  $('depPrinciple').innerHTML='<b>진행자 한마디 · </b>'+d.principle;
+  $('depPanel').classList.add('show');$('depPrinciple').classList.add('show');
+  $('depEvidenceBtn').style.display='none';$('depAnswerBtn').style.display='none';$('depNextBtn').style.display='inline-flex';
+  $('depNextBtn').textContent=depCase===DEPCASES.length-1?'다섯 사례를 처음부터 다시 보세요':'다음 장애 사례로 이동하세요';
+  cap($('depCap'),DEPNAMES[d.answer]+' 계층의 문제였습니다. 체인의 상태와 사용자가 본 화면을 분리해서 비교해 보세요.',ok?'ok':'bad');
+}
+function depNext(){
+  depCase=depCase===DEPCASES.length-1?0:depCase+1;depRender();
 }
 
 /* ---- 렌즈 퀴즈 ---- */
@@ -955,7 +1044,7 @@ addEventListener('keydown',e=>{
   if(['ArrowUp','PageUp'].includes(e.key)){e.preventDefault();go(-1)}
 });
 addEventListener('scroll',()=>{$('progress').style.width=(scrollY/(document.documentElement.scrollHeight-innerHeight)*100)+'%'});
-drawRecap(); resetRonin(); sortReset(); resetAgent(); depShow(0); lqRender(); restoreLocal();
+drawRecap(); resetRonin(); sortReset(); resetAgent(); depRender(); lqRender(); restoreLocal();
 </script>
 </body>
 </html>
